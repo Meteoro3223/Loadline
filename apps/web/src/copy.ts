@@ -181,6 +181,13 @@ export const COPY = {
   availabilityDayMinutesRange: "Los minutos deben estar entre 0 y 59.",
   availabilityDayTooLong: "Un día no puede tener más de 24 h disponibles.",
 
+  // Workspace JSON export (P3-T7).
+  exportTitle: "Copia de seguridad",
+  exportBody:
+    "Tus datos van ligados a este navegador: si pierdes la cookie o cambias de dispositivo, perderás el acceso a este espacio. Descarga una copia en JSON con tus asignaturas, tareas y disponibilidad.",
+  exportAction: "Exportar mis datos (JSON)",
+  exportPending: "Preparando tu copia…",
+  exportError: "No se ha podido descargar tu copia. Inténtalo de nuevo.",
   // Demo notice and reset (P3-T1).
   demoNotice:
     "Demo pública: los datos son temporales y están ligados a este navegador. Si pierdes la cookie, pierdes este espacio.",

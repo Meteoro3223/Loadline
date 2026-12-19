@@ -2,6 +2,7 @@ import { NavLink, Outlet } from "react-router";
 import { useWorkspace } from "../api/hooks.js";
 import { APP_NAME, COPY } from "../copy.js";
 import { Logo } from "../Logo.js";
+import { ExportDataButton } from "./ExportDataButton.js";
 import { DemoFooter } from "./DemoFooter.js";
 
 const NAV_ITEMS = [
@@ -67,6 +68,13 @@ export function AppLayout(): React.JSX.Element {
         )}
       </main>
 
+      {workspace.isPending || workspace.isError ? null : (
+        <footer className="border-t border-slate-200 bg-white">
+          <div className="mx-auto w-full max-w-5xl px-4 py-4 sm:px-6">
+            <ExportDataButton />
+          </div>
+        </footer>
+      )}
       <DemoFooter />
     </div>
   );

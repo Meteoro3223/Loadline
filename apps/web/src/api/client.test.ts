@@ -153,6 +153,49 @@ describe("api client", () => {
     );
   });
 
+  it("downloads the workspace export as a validated blob with the server filename", async () => {
+    const payload = {
+      version: 1,
+      exportedAt: "2030-01-07T08:00:00.000Z",
+      timezone: "Europe/Madrid",
+      courses: [],
+      tasks: [],
+      availability: {
+        days: [1, 2, 3, 4, 5, 6, 7].map((weekday) => ({
+          weekday,
+          minutes: weekday <= 5 ? 180 : 120,
+        })),
+      },
+    };
+    const fetchMock = mockFetch(
+      new Response(JSON.stringify(payload), {
+        status: 200,
+        headers: {
+          "content-type": "application/json",
+          "content-disposition": 'attachment; filename="loadline-export-2030-01-07.json"',
+        },
+      }),
+    );
+
+    const { blob, filename } = await api.exportWorkspace();
+
+    expect(filename).toBe("loadline-export-2030-01-07.json");
+    expect(blob.type).toBe("application/json");
+    expect(JSON.parse(await blob.text())).toEqual(payload);
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/v1/workspace/export",
+      expect.objectContaining({ credentials: "same-origin" }),
+    );
+  });
+
+  it("rejects an export payload that does not match the shared schema", async () => {
+    mockFetch(jsonResponse(200, { version: 99 }));
+
+    const failure = await api.exportWorkspace().catch((error: unknown) => error);
+
+    expect(failure).toBeInstanceOf(ApiClientError);
+    expect((failure as ApiClientError).code).toBe("INVALID_RESPONSE");
+  });
   it("posts the demo reset and parses the counts", async () => {
     const fetchMock = mockFetch(jsonResponse(200, { demo: { courses: 3, tasks: 7 } }));
 
