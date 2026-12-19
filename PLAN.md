@@ -15,20 +15,22 @@ El producto no es específico de una universidad: sirve para cualquiera con entr
 
 ## 2. Decisiones tomadas
 
-| ID  | Decisión                                                                                               | Motivo                                                                                                                                                                                                                                             |
-| --- | ------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| D1  | Producto = planificador de carga, no organizador académico                                             | Se diferencia del Student Academic Manager y cuenta una historia más técnica                                                                                                                                                                       |
-| D2  | Backend **Node.js + Express + TypeScript**                                                             | Un solo lenguaje en todo el stack permite compartir `core` entre API y web. ASP.NET Core aprovecharía C#, pero obligaría a duplicar el motor o a aislarlo detrás de otra API, sin aportar valor aquí. C# se cubre en otros proyectos del portfolio |
-| D3  | **PostgreSQL + Prisma**                                                                                | Relaciones claras (workspace → asignaturas → tareas → sesiones) y migraciones tipadas. Cambia respecto a MongoDB del proyecto anterior                                                                                                             |
-| D4  | Monorepo con **pnpm workspaces**                                                                       | `core` y `shared` se reutilizan sin publicar paquetes                                                                                                                                                                                              |
-| D5  | Motor en `packages/core`, **puro y sin I/O**                                                           | Se testea con datos en memoria, sin mocks, y se explica de forma aislada                                                                                                                                                                           |
-| D6  | Tiempo en **minutos enteros**; fechas en UTC; zona horaria por workspace (`Europe/Madrid` por defecto) | Evita errores de coma flotante y bugs de zona horaria / cambio de hora                                                                                                                                                                             |
-| D7  | Prioridad basada en **presión** = minutos restantes / minutos disponibles hasta la fecha límite        | Tiene sentido físico y es explicable. Los pesos arbitrarios no                                                                                                                                                                                     |
-| D8  | Demo pública con **workspaces anónimos** (cookie, sin cuentas)                                         | Cualquiera puede probarlo en segundos con datos de ejemplo, sin implementar autenticación                                                                                                                                                          |
-| D9  | **Una sola unidad desplegable**: Express sirve la build de `web`                                       | Mismo origen: cookies sencillas, sin CORS, un único servicio                                                                                                                                                                                       |
-| D10 | UI en español; código, comentarios, commits y docs técnicos en inglés                                  | Portfolio legible internacionalmente; la UI es para el público objetivo                                                                                                                                                                            |
-| D11 | React Router + TanStack Query en el frontend                                                           | Estándar para rutas y estado de servidor; evita reinventar caché y estados de carga                                                                                                                                                                |
-| D12 | El plan semanal es **derivado**, no se guarda                                                          | Se recalcula bajo demanda; evita datos obsoletos                                                                                                                                                                                                   |
+| ID  | Decisión                                                                                                                  | Motivo                                                                                                                                                                                                                                             |
+| --- | ------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| D1  | Producto = planificador de carga, no organizador académico                                                                | Se diferencia del Student Academic Manager y cuenta una historia más técnica                                                                                                                                                                       |
+| D2  | Backend **Node.js + Express + TypeScript**                                                                                | Un solo lenguaje en todo el stack permite compartir `core` entre API y web. ASP.NET Core aprovecharía C#, pero obligaría a duplicar el motor o a aislarlo detrás de otra API, sin aportar valor aquí. C# se cubre en otros proyectos del portfolio |
+| D3  | **PostgreSQL + Prisma**                                                                                                   | Relaciones claras (workspace → asignaturas → tareas → sesiones) y migraciones tipadas. Cambia respecto a MongoDB del proyecto anterior                                                                                                             |
+| D4  | Monorepo con **pnpm workspaces**                                                                                          | `core` y `shared` se reutilizan sin publicar paquetes                                                                                                                                                                                              |
+| D5  | Motor en `packages/core`, **puro y sin I/O**                                                                              | Se testea con datos en memoria, sin mocks, y se explica de forma aislada                                                                                                                                                                           |
+| D6  | Tiempo en **minutos enteros**; fechas en UTC; zona horaria por workspace (`Europe/Madrid` por defecto)                    | Evita errores de coma flotante y bugs de zona horaria / cambio de hora                                                                                                                                                                             |
+| D7  | Prioridad basada en **presión** = minutos restantes / minutos disponibles hasta la fecha límite                           | Tiene sentido físico y es explicable. Los pesos arbitrarios no                                                                                                                                                                                     |
+| D8  | Demo pública con **workspaces anónimos** (cookie, sin cuentas)                                                            | Cualquiera puede probarlo en segundos con datos de ejemplo, sin implementar autenticación                                                                                                                                                          |
+| D9  | **Una sola unidad desplegable**: Express sirve la build de `web`                                                          | Mismo origen: cookies sencillas, sin CORS, un único servicio                                                                                                                                                                                       |
+| D10 | UI en español; código, comentarios, commits y docs técnicos en inglés                                                     | Portfolio legible internacionalmente; la UI es para el público objetivo                                                                                                                                                                            |
+| D11 | React Router + TanStack Query en el frontend                                                                              | Estándar para rutas y estado de servidor; evita reinventar caché y estados de carga                                                                                                                                                                |
+| D12 | El plan semanal es **derivado**, no se guarda                                                                             | Se recalcula bajo demanda; evita datos obsoletos                                                                                                                                                                                                   |
+| D13 | **Producto visible primero** (2026-12-19): cerrar fase 2 y desplegar la demo de la fase 3 antes de añadir capas difíciles | El riesgo principal no es técnico, es no llegar a algo usable y enseñable. Cada tarea debe acercar el producto visible; si no lo hace, hay que justificarla antes de empezarla                                                                     |
+| D14 | **Tooling de review congelado** hasta que exista demo desplegada                                                          | `tools/review` ya cumple su función; cada hora ahí es una hora sin producto. Solo se toca si bloquea una tarea de producto                                                                                                                         |
 
 ## 3. Alcance
 
@@ -265,6 +267,8 @@ Formato de error: `{ "error": { "code", "message", "details?" } }`.
 
 Tamaño relativo: S, M, L. Cada fase termina con algo ejecutable. **Las fases 0 a 3 forman un proyecto presentable por sí solas**: si el tiempo falla, ahí hay un corte limpio. Lo demás es ampliación.
 
+**Orden de trabajo acordado el 2026-12-19 (D13):** identidad (Loadline) → P2-T4…P2-T9 sin capas extra → P2-T10 (aviso de déficit, adelantado de la fase 5) → fase 3 completa con demo desplegada. Solo después de la demo, y con uso real, se decide la siguiente capa entre las fases 4 a 7. La fórmula del motor no se toca hasta validarla con tareas reales en la vista Hoy.
+
 ### Fase 0 — Fundaciones (S)
 
 - [x] **P0-T1** Monorepo con pnpm workspaces, `tsconfig.base.json`, versión de Node fijada (`.nvmrc` y `engines`), `.gitignore`, `.editorconfig`, README mínimo.
@@ -303,6 +307,7 @@ Tamaño relativo: S, M, L. Cada fase termina con algo ejecutable. **Las fases 0 
 - [ ] **P2-T7** Web: estructura de la app, rutas, TanStack Query y cliente API tipado con los esquemas de `shared`.
 - [ ] **P2-T8** Web: pantallas de asignaturas y tareas (listado, formulario con validación, completar).
 - [ ] **P2-T9** Web: vista **Hoy** con el ranking y un desplegable "¿por qué?" que muestra el desglose.
+- [ ] **P2-T10** Aviso de sobrecarga colectiva en Hoy: comprobación de viabilidad por carga acumulada y déficit en minutos (adelanto de P5-T2, solo detección, sin reparto). Tests S9 en `core` y aviso visible en la web.
 
 **Criterio:** creo asignaturas y tareas reales y la vista Hoy las ordena de forma coherente y explicada. Un test demuestra que un workspace no puede ver datos de otro.
 
@@ -314,6 +319,8 @@ Tamaño relativo: S, M, L. Cada fase termina con algo ejecutable. **Las fases 0 
 - [ ] **P3-T4** Build de producción: Express sirve `web`; Dockerfile multietapa; migraciones al desplegar.
 - [ ] **P3-T5** Despliegue en un proveedor con Postgres gestionado (decisión en ADR), HTTPS y cookies `Secure`.
 - [ ] **P3-T6** README: qué es y por qué existe, enlace a la demo, capturas o GIF, cómo ejecutarlo en local, diagrama de arquitectura (Mermaid) y enlaces a `docs/`.
+- [ ] **P3-T7** Export JSON del workspace (asignaturas, tareas, disponibilidad) como seguro mientras no haya cuentas: perder la cookie no debe significar perderlo todo sin aviso ni copia.
+- [ ] **P3-T8** Logging estructurado mínimo y apagado ordenado del servidor (adelanto parcial de P7-T3): la demo pública necesita poder diagnosticarse desde el primer día.
 
 **Criterio:** enlace público funcionando que un tercero puede probar sin registrarse, con datos de ejemplo y README claro.
 
@@ -331,7 +338,7 @@ Tamaño relativo: S, M, L. Cada fase termina con algo ejecutable. **Las fases 0 
 ### Fase 5 — Planificación semanal (L)
 
 - [ ] **P5-T1** Documento de especificación del planner y tipos en `core`.
-- [ ] **P5-T2** Comprobación de viabilidad por carga acumulada y cálculo del déficit. Tests S9.
+- [x] **P5-T2** ~~Comprobación de viabilidad por carga acumulada y cálculo del déficit. Tests S9.~~ Adelantada a **P2-T10** (2026-12-19): la detección llega con la vista Hoy; el reparto sigue en esta fase.
 - [ ] **P5-T3** Reparto voraz EDF con bloque mínimo. Tests S10 y casos límite.
 - [ ] **P5-T4** `GET /plan/week` y excepciones de disponibilidad por fecha (opcional).
 - [ ] **P5-T5** Web: vista del plan semanal y aviso de sobrecarga indicando qué fecha límite está en riesgo y cuántos minutos faltan.
@@ -354,7 +361,7 @@ Tamaño relativo: S, M, L. Cada fase termina con algo ejecutable. **Las fases 0 
 
 - [ ] **P7-T1** En `core`: factor de corrección = mediana de (real / estimado) de las últimas N tareas completadas de la misma asignatura o tipo; mínimo 3 muestras y límites razonables (p. ej. 0,5 a 3). Tests.
 - [ ] **P7-T2** API y UI: **estimación sugerida** al crear una tarea. Es una sugerencia, nunca se aplica sola.
-- [ ] **P7-T3** Logging estructurado, error boundary en el frontend y revisión de manejo de errores.
+- [ ] **P7-T3** Error boundary en el frontend y revisión de manejo de errores (el logging estructurado se adelantó a P3-T8).
 - [ ] **P7-T4** Test E2E de humo (Playwright) del flujo principal sobre la demo.
 - [ ] **P7-T5** Revisión final: README, ADRs, diagramas, GIF de la demo.
 - [ ] **Backlog (opcional):** importación CSV/`.ics`, autenticación real, exportación de datos.
@@ -365,22 +372,16 @@ Tamaño relativo: S, M, L. Cada fase termina con algo ejecutable. **Las fases 0 
 
 Una tarea se da por cerrada cuando: se cumplen sus criterios de aceptación, `pnpm check` pasa, el comportamiento nuevo tiene tests (incluidos casos límite), la documentación afectada está actualizada y la casilla correspondiente de este archivo está marcada.
 
-## 12. Cómo trabajar con OpenCode
+## 12. Cómo trabajar
 
-1. Coloca `AGENTS.md` y `PLAN.md` en la raíz del repositorio antes de empezar. OpenCode lee `AGENTS.md` como contexto del proyecto (si cambia en futuras versiones, consulta su documentación).
-2. **Una tarea por sesión.** Pide siempre el ID exacto (`P1-T3`). Las tareas están dimensionadas para cerrarse en una sesión.
-3. Si tu herramienta tiene un modo de solo planificación, úsalo primero para revisar el enfoque antes de que escriba código.
-4. Revisa el diff y ejecuta `pnpm check` tú mismo antes de aceptar. Comprender lo que entra en el repo es lo que hace que el proyecto sea tuyo en una entrevista.
-5. Un commit por tarea, con mensaje Conventional Commits.
+Forma de trabajo acordada el 2026-12-19:
 
-**Prompt de arranque sugerido:**
-
-```text
-Read AGENTS.md and PLAN.md in full. Work only on task P0-T1.
-Before writing code, describe your approach in a few lines and wait for my OK.
-When finished, run `pnpm check` if it exists, tick the checkbox in PLAN.md
-and propose a Conventional Commit message.
-```
+1. **MikuIA lleva el proyecto** siguiendo este plan y `AGENTS.md`; Bryan decide en los puntos importantes (alcance, decisiones de producto, merges) y puede vetar cualquier paso que no vea factible.
+2. **Una tarea por rama y por PR**, con el ID exacto (`P2-T4`). Nada de empezar la siguiente fase por iniciativa propia.
+3. **Producto visible primero (D13):** si una tarea no acerca la demo usable, se justifica antes de empezarla o se pospone. El tooling de review está congelado (D14).
+4. Cada PR llega con `pnpm check` en verde (local o en CI) y un resumen corto de qué cambia y cómo se probó. Bryan revisa y aprueba el merge; comprender lo que entra en el repo es lo que hace que el proyecto sea suyo en una entrevista.
+5. Un commit por tarea, con mensaje Conventional Commits, a nombre de Bryan.
+6. Las decisiones que afecten a estructura, librerías o comportamiento se registran en un ADR o en la tabla de decisiones de la sección 2.
 
 ## 13. Riesgos y decisiones abiertas
 

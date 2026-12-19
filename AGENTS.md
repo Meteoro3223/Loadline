@@ -20,6 +20,8 @@ If these conflict with a request, stop and ask instead of guessing.
 ## Working agreement
 
 - Work on **one task ID at a time**, exactly as written in `PLAN.md`. Never start the next phase on your own.
+- **Visible product first (PLAN D13):** finish phase 2 and ship the phase 3 demo before adding harder layers. If a task does not bring the usable demo closer, justify it before starting or postpone it.
+- **Review tooling is frozen (PLAN D14)** until the demo is deployed: do not extend `tools/review` unless it blocks a product task.
 - Before writing code, state your approach in a few lines. If the task is ambiguous, ask one focused question.
 - When a task is done: run `pnpm check`, tick its checkbox in `PLAN.md`, and propose a Conventional Commit message.
 - Do not add features, dependencies or abstractions that the current task does not need.
@@ -109,8 +111,11 @@ Every row of user data belongs to a workspace. Isolation bugs are the worst bugs
 
 ## Review protocol
 
-For every task, after implementing. See [`docs/review-tooling.md`](docs/review-tooling.md)
-for the spec shape, result meanings, limitations and the fixed report template.
+Only for changes to the priority engine (`packages/core`) or workspace isolation,
+where a silent regression would be costly. Ordinary product tasks ship with
+`pnpm check` green and a short PR summary instead. See
+[`docs/review-tooling.md`](docs/review-tooling.md) for the spec shape, result
+meanings, limitations and the fixed report template.
 
 1. Write `.review/report.md` using the template in `docs/review-tooling.md`: Summary; Files changed; Isolation audit (table: Prisma call | file:line | where includes workspaceId?); Assumptions; Proposed mutations.
 2. Write the mutations as `.review/mutations.json` in the spec shape used by `tools/review/mutate.ts` and run `pnpm mutate .review/mutations.json`. The baseline test run happens automatically before any mutation; a red baseline aborts with `baseline is red, no mutation was run`. Do not hand-edit source files to mutate.
