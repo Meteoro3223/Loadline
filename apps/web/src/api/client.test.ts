@@ -152,4 +152,14 @@ describe("api client", () => {
       expect.objectContaining({ credentials: "same-origin" }),
     );
   });
+
+  it("posts the demo reset and parses the counts", async () => {
+    const fetchMock = mockFetch(jsonResponse(200, { demo: { courses: 3, tasks: 7 } }));
+
+    await expect(api.resetDemo()).resolves.toEqual({ demo: { courses: 3, tasks: 7 } });
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/v1/demo/reset",
+      expect.objectContaining({ method: "POST", credentials: "same-origin" }),
+    );
+  });
 });

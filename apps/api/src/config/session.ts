@@ -3,6 +3,11 @@
 
 export const SESSION_COOKIE_NAME = "sid";
 
+// Timezone every new workspace starts with. Mirrors the `Workspace.timezone`
+// default in the Prisma schema; the demo seed needs it before the row exists
+// so its relative deadlines land on the right civil dates.
+export const DEFAULT_WORKSPACE_TIMEZONE = "Europe/Madrid";
+
 // 30 days: matches the default inactivity cleanup window in PLAN.md section 9.
 export const SESSION_MAX_AGE_SECONDS = 30 * 24 * 60 * 60;
 export const SESSION_MAX_AGE_MS = SESSION_MAX_AGE_SECONDS * 1000;

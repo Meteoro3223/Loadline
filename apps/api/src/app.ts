@@ -12,16 +12,19 @@ import {
 import { CACHE_CONTROL_HEADER, NO_STORE_CACHE_CONTROL } from "./middleware/no-store.js";
 import { AvailabilityRepository } from "./repositories/availability.repository.js";
 import { CourseRepository } from "./repositories/course.repository.js";
+import { DemoRepository } from "./repositories/demo.repository.js";
 import { TaskRepository } from "./repositories/task.repository.js";
 import { WorkspaceRepository } from "./repositories/workspace.repository.js";
 import { createAvailabilityRouter } from "./routes/availability.js";
 import { createCoursesRouter } from "./routes/courses.js";
+import { createDemoRouter } from "./routes/demo.js";
 import { createTasksRouter } from "./routes/tasks.js";
 import { createTodayRouter } from "./routes/today.js";
 import { createApiRouter } from "./routes/index.js";
 import type { ProtectedRoute } from "./routes/index.js";
 import { AvailabilityService } from "./services/availability.service.js";
 import { CoursesService } from "./services/courses.service.js";
+import { DemoService } from "./services/demo.service.js";
 import { TasksService } from "./services/tasks.service.js";
 import { TodayService } from "./services/today.service.js";
 import { WorkspaceSessionService } from "./services/workspace-session.service.js";
@@ -37,6 +40,10 @@ export interface CreateAppOptions {
   secureCookies?: boolean;
   // Injected clock so session tests never sleep.
   clock?: () => Date;
+  // Seed new workspaces with the demo data (P3-T1). Defaults to false here
+  // so tests start from empty workspaces; `server.ts` enables it from
+  // `SEED_DEMO_DATA` (on by default) for the real deployment.
+  seedDemoData?: boolean;
   // Test seam for a probe route. Production resources are added here too.
   protectedRouters?: readonly ProtectedRoute[];
 }
@@ -73,7 +80,12 @@ export function createApp(options: CreateAppOptions = {}): Express {
   app.use(express.json({ limit: "100kb" }));
 
   const workspaceRepository = new WorkspaceRepository(prisma);
-  const workspaceSession = new WorkspaceSessionService(workspaceRepository);
+  const demoRepository = new DemoRepository(prisma);
+  const workspaceSession = new WorkspaceSessionService(
+    workspaceRepository,
+    options.seedDemoData === true ? demoRepository : undefined,
+  );
+  const demo = new DemoService(demoRepository, workspaceRepository, clock);
   const courseRepository = new CourseRepository(prisma);
   const courses = new CoursesService(courseRepository, clock);
   const taskRepository = new TaskRepository(prisma);
@@ -92,6 +104,7 @@ export function createApp(options: CreateAppOptions = {}): Express {
         { path: "/tasks", router: createTasksRouter(tasks) },
         { path: "/availability", router: createAvailabilityRouter(availability) },
         { path: "/today", router: createTodayRouter(today) },
+        { path: "/demo", router: createDemoRouter(demo) },
         ...(options.protectedRouters ?? []),
       ],
     }),

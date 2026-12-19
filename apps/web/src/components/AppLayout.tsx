@@ -2,6 +2,7 @@ import { NavLink, Outlet } from "react-router";
 import { useWorkspace } from "../api/hooks.js";
 import { APP_NAME, COPY } from "../copy.js";
 import { Logo } from "../Logo.js";
+import { DemoFooter } from "./DemoFooter.js";
 
 const NAV_ITEMS = [
   { to: "/", label: COPY.navToday, end: true },
@@ -25,7 +26,7 @@ export function AppLayout(): React.JSX.Element {
   const workspace = useWorkspace();
 
   return (
-    <div className="min-h-screen bg-slate-100 text-slate-900">
+    <div className="flex min-h-screen flex-col bg-slate-100 text-slate-900">
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center gap-x-6 gap-y-3 px-4 py-3 sm:px-6">
           <NavLink
@@ -45,7 +46,7 @@ export function AppLayout(): React.JSX.Element {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6">
+      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:px-6">
         {workspace.isPending ? (
           <p aria-live="polite" className="text-sm text-slate-600">
             {COPY.workspaceLoading}
@@ -65,6 +66,8 @@ export function AppLayout(): React.JSX.Element {
           <Outlet />
         )}
       </main>
+
+      <DemoFooter />
     </div>
   );
 }

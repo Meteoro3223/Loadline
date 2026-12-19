@@ -1,6 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { UseMutationResult, UseQueryResult } from "@tanstack/react-query";
-import type { AvailabilityDto, CourseDto, TaskDto, TodayDto } from "@loadline/shared";
+import type {
+  AvailabilityDto,
+  CourseDto,
+  DemoResetResponseDto,
+  TaskDto,
+  TodayDto,
+} from "@loadline/shared";
 import { api } from "./client.js";
 import type {
   CreateCourseRequest,
@@ -200,5 +206,24 @@ export function useToday(): UseQueryResult<TodayDto> {
   return useQuery({
     queryKey: queryKeys.today,
     queryFn: ({ signal }) => api.today({ signal }),
+  });
+}
+
+// Restoring the demo replaces every workspace row, so all cached courses,
+// tasks, availability and the ranking are stale. Individual task entries are
+// dropped outright: their ids no longer exist server-side.
+export function useResetDemo(): UseMutationResult<DemoResetResponseDto, Error, void> {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.resetDemo(),
+    onSuccess: async () => {
+      queryClient.removeQueries({
+        predicate: (query) => query.queryKey[0] === "task",
+      });
+      await queryClient.invalidateQueries({ queryKey: queryKeys.coursesAll });
+      await queryClient.invalidateQueries({ queryKey: queryKeys.tasksAll });
+      await queryClient.invalidateQueries({ queryKey: queryKeys.availability });
+      await invalidateToday(queryClient);
+    },
   });
 }

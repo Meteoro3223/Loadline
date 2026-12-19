@@ -22,6 +22,10 @@ loadEnvFile();
 export interface ApiEnv {
   port: number;
   databaseUrl: string;
+  // Seed new anonymous workspaces with the demo data (P3-T1). On by default
+  // for the real server; `createApp` itself defaults it off so tests start
+  // from empty workspaces unless they opt in.
+  seedDemoData: boolean;
 }
 
 export function parsePort(raw: string | undefined): number {
@@ -35,6 +39,16 @@ export function parsePort(raw: string | undefined): number {
   return parsed;
 }
 
+// `SEED_DEMO_DATA` is on unless explicitly disabled with false/0/no/off
+// (case-insensitive), so the deployed demo seeds new visitors by default and
+// a private deployment can turn it off with one variable.
+export function parseSeedDemoData(raw: string | undefined): boolean {
+  if (raw === undefined) {
+    return true;
+  }
+  return !["false", "0", "no", "off"].includes(raw.trim().toLowerCase());
+}
+
 // Fail fast at startup when a required variable is missing. Takes an explicit
 // record (defaulting to `process.env`) so tests can inject values without
 // mutating the global environment. No zod yet (arrives with P2 validation).
@@ -45,5 +59,9 @@ export function loadEnv(env: NodeJS.ProcessEnv = process.env): ApiEnv {
       "DATABASE_URL is missing. Copy `.env.example` to `.env` at the repo root (or export DATABASE_URL) and retry.",
     );
   }
-  return { port: parsePort(env["PORT"]), databaseUrl };
+  return {
+    port: parsePort(env["PORT"]),
+    databaseUrl,
+    seedDemoData: parseSeedDemoData(env["SEED_DEMO_DATA"]),
+  };
 }
