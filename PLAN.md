@@ -308,6 +308,7 @@ Tamaño relativo: S, M, L. Cada fase termina con algo ejecutable. **Las fases 0 
 - [x] **P2-T8** Web: pantallas de asignaturas y tareas (listado, formulario con validación, completar).
 - [x] **P2-T9** Web: vista **Hoy** con el ranking y un desplegable "¿por qué?" que muestra el desglose.
 - [x] **P2-T10** Aviso de sobrecarga colectiva en Hoy: comprobación de viabilidad por carga acumulada y déficit en minutos (adelanto de P5-T2, solo detección, sin reparto). Tests S9 en `core` y aviso visible en la web.
+- [x] **P2-T11** Web: pantalla de disponibilidad (editar horas por día; hueco detectado tras P2-T9, la API ya existía en P2-T5).
 
 **Criterio:** creo asignaturas y tareas reales y la vista Hoy las ordena de forma coherente y explicada. Un test demuestra que un workspace no puede ver datos de otro.
 
