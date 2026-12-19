@@ -306,7 +306,7 @@ Tamaño relativo: S, M, L. Cada fase termina con algo ejecutable. **Las fases 0 
 - [x] **P2-T6** `GET /today` usando el motor de `core`; tests de integración del ranking a través de la API.
 - [x] **P2-T7** Web: estructura de la app, rutas, TanStack Query y cliente API tipado con los esquemas de `shared`.
 - [x] **P2-T8** Web: pantallas de asignaturas y tareas (listado, formulario con validación, completar).
-- [ ] **P2-T9** Web: vista **Hoy** con el ranking y un desplegable "¿por qué?" que muestra el desglose.
+- [x] **P2-T9** Web: vista **Hoy** con el ranking y un desplegable "¿por qué?" que muestra el desglose.
 - [ ] **P2-T10** Aviso de sobrecarga colectiva en Hoy: comprobación de viabilidad por carga acumulada y déficit en minutos (adelanto de P5-T2, solo detección, sin reparto). Tests S9 en `core` y aviso visible en la web.
 
 **Criterio:** creo asignaturas y tareas reales y la vista Hoy las ordena de forma coherente y explicada. Un test demuestra que un workspace no puede ver datos de otro.

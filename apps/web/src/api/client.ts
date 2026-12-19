@@ -1,4 +1,9 @@
-import { availabilityDtoSchema, courseDtoSchema, taskDtoSchema } from "@loadline/shared";
+import {
+  availabilityDtoSchema,
+  courseDtoSchema,
+  taskDtoSchema,
+  todayDtoSchema,
+} from "@loadline/shared";
 import type {
   AvailabilityDto,
   CourseDto,
@@ -7,6 +12,7 @@ import type {
   listCoursesQuerySchema,
   listTasksQuerySchema,
   TaskDto,
+  TodayDto,
   updateAvailabilitySchema,
   updateCourseSchema,
   updateTaskSchema,
@@ -266,5 +272,10 @@ export const api = {
       body: jsonBody(input),
       signal: options.signal,
     });
+  },
+
+  // The ranking is computed by the server engine; the web only renders it.
+  today(options: RequestOptions = {}): Promise<TodayDto> {
+    return request("/today", todayDtoSchema, { signal: options.signal });
   },
 };
