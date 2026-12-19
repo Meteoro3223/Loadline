@@ -100,4 +100,49 @@ describe("api client", () => {
       expect.objectContaining({ method: "POST", credentials: "same-origin" }),
     );
   });
+  it("parses the today ranking with the shared schema", async () => {
+    const fetchMock = mockFetch(
+      jsonResponse(200, {
+        generatedAt: "2030-01-07T08:00:00.000Z",
+        timezone: "Europe/Madrid",
+        items: [
+          {
+            task: {
+              id: COURSE_ID,
+              courseId: null,
+              title: "Práctica",
+              description: null,
+              type: "ASSIGNMENT",
+              importance: "HIGH",
+              dueAt: "2030-01-09T17:00:00.000Z",
+              estimatedMinutes: 240,
+              remainingMinutes: 240,
+              status: "TODO",
+              completedAt: null,
+              createdAt: "2030-01-01T09:00:00.000Z",
+            },
+            rank: 1,
+            tier: "AT_RISK",
+            pressure: 0.67,
+            noCapacity: false,
+            importanceWeight: 2,
+            score: 1.33,
+            availableMinutes: 360,
+            daysUntilDue: 2,
+            reasons: ["TIGHT_SCHEDULE", "HIGH_IMPORTANCE"],
+          },
+        ],
+      }),
+    );
+
+    const today = await api.today();
+
+    expect(today.timezone).toBe("Europe/Madrid");
+    expect(today.items[0]?.task.title).toBe("Práctica");
+    expect(today.items[0]?.tier).toBe("AT_RISK");
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/v1/today",
+      expect.objectContaining({ credentials: "same-origin" }),
+    );
+  });
 });

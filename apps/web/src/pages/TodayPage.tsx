@@ -1,52 +1,89 @@
-import { useHealth } from "../api/hooks.js";
+import { Link } from "react-router";
+import { useCourses, useHealth, useToday } from "../api/hooks.js";
+import { TodayItemCard } from "../components/today/TodayItemCard.js";
 import { COPY } from "../copy.js";
-import { PlaceholderPage } from "./PlaceholderPage.js";
+import { formatTodayDate } from "../lib/today-format.js";
 
-// Today placeholder (ranking arrives in P2-T9). Keeps the service health
-// card that used to be the whole app, now driven by TanStack Query.
+// Today view (P2-T9): the server-ranked list of open tasks with the
+// explainable breakdown per item. Courses are fetched including archived
+// ones so a task grouped under an archived course still shows its label.
 export function TodayPage(): React.JSX.Element {
+  const today = useToday();
+  const courses = useCourses("all");
   const health = useHealth();
 
+  const courseById = new Map((courses.data ?? []).map((course) => [course.id, course]));
+
   return (
-    <PlaceholderPage title={COPY.todayTitle} body={COPY.todayPlaceholder}>
-      <section
-        aria-live="polite"
-        aria-busy={health.isPending}
-        className="mt-6 rounded-xl border border-slate-200 p-4"
-      >
-        <h2 className="text-base font-semibold text-slate-700">{COPY.healthTitle}</h2>
-        <p className="mt-1 text-sm text-slate-600">{COPY.healthSubtitle}</p>
-
-        {health.isPending ? <p className="mt-4 text-sm">{COPY.healthLoading}</p> : null}
-        {health.data?.status === "ok" ? (
-          <p className="mt-4 rounded-lg bg-green-100 px-3 py-2 text-sm font-medium text-green-900">
-            {COPY.healthOk} ({COPY.dbLabel}: {health.data.db})
+    <section>
+      <header>
+        <h1 className="text-2xl font-bold text-[#0a2a5e]">{COPY.todayTitle}</h1>
+        <p className="mt-1 text-sm text-slate-600">{COPY.todaySubtitle}</p>
+        {today.data !== undefined ? (
+          <p className="mt-2 text-sm text-slate-500">
+            <span className="font-medium text-slate-700 first-letter:uppercase">
+              {formatTodayDate(today.data.generatedAt, today.data.timezone)}
+            </span>{" "}
+            · {COPY.todayTimezoneLabel}: {today.data.timezone}
           </p>
         ) : null}
-        {health.data?.status === "degraded" ? (
-          <div className="mt-4 rounded-lg bg-amber-100 px-3 py-2">
-            <p className="text-sm font-medium text-amber-900">{COPY.healthDegraded}</p>
-            <p className="mt-1 text-xs text-amber-800">
-              {COPY.apiLabel}: degraded · {COPY.dbLabel}: {health.data.db}
-            </p>
-          </div>
-        ) : null}
-        {health.isError ? (
-          <p className="mt-4 rounded-lg bg-red-100 px-3 py-2 text-sm font-medium text-red-900">
-            {COPY.healthError}
-          </p>
-        ) : null}
+      </header>
 
-        {health.isError || health.data?.status === "degraded" ? (
+      {today.isPending ? (
+        <p aria-live="polite" aria-busy="true" className="mt-6 text-sm text-slate-600">
+          {COPY.todayLoading}
+        </p>
+      ) : today.isError ? (
+        <div className="mt-6 rounded-2xl bg-white p-6 shadow">
+          <p role="alert" className="text-sm font-medium text-red-900">
+            {COPY.todayError}
+          </p>
           <button
             type="button"
-            onClick={() => void health.refetch()}
+            onClick={() => void today.refetch()}
             className="mt-4 rounded-lg bg-[#0a2a5e] px-4 py-2 text-sm font-medium text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0e9594]"
           >
-            {COPY.healthRetry}
+            {COPY.todayRetry}
           </button>
-        ) : null}
-      </section>
-    </PlaceholderPage>
+        </div>
+      ) : today.data.items.length === 0 ? (
+        <div className="mt-6 rounded-2xl bg-white p-6 text-center shadow">
+          <h2 className="text-lg font-semibold text-[#0a2a5e]">{COPY.todayEmptyTitle}</h2>
+          <p className="mx-auto mt-2 max-w-prose text-sm text-slate-600">{COPY.todayEmptyBody}</p>
+          <Link
+            to="/tareas"
+            className="mt-4 inline-block rounded-lg bg-[#0e9594] px-4 py-2 text-sm font-medium text-white hover:bg-[#0a7a79] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0a2a5e]"
+          >
+            {COPY.todayEmptyAction}
+          </Link>
+        </div>
+      ) : (
+        <ol className="mt-6 flex flex-col gap-4">
+          {today.data.items.map((item) => (
+            <TodayItemCard
+              key={item.task.id}
+              item={item}
+              course={item.task.courseId === null ? undefined : courseById.get(item.task.courseId)}
+              timezone={today.data.timezone}
+            />
+          ))}
+        </ol>
+      )}
+
+      <aside className="mt-6 rounded-2xl border border-slate-200 bg-white p-5">
+        <h2 className="text-base font-semibold text-[#0a2a5e]">{COPY.todayFormulaTitle}</h2>
+        <p className="mt-1 max-w-prose text-sm text-slate-600">{COPY.todayFormulaBody}</p>
+      </aside>
+
+      <p aria-live="polite" className="mt-4 text-xs text-slate-400">
+        {health.data?.status === "ok"
+          ? COPY.todayServiceOk
+          : health.data?.status === "degraded"
+            ? COPY.todayServiceDegraded
+            : health.isError
+              ? COPY.todayServiceError
+              : null}
+      </p>
+    </section>
   );
 }

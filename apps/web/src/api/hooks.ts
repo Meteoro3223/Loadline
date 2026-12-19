@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { UseMutationResult, UseQueryResult } from "@tanstack/react-query";
-import type { AvailabilityDto, CourseDto, TaskDto } from "@loadline/shared";
+import type { AvailabilityDto, CourseDto, TaskDto, TodayDto } from "@loadline/shared";
 import { api } from "./client.js";
 import type {
   CreateCourseRequest,
@@ -29,7 +29,14 @@ export const queryKeys = {
   tasksAll: ["tasks"] as const,
   task: (id: string) => ["task", id] as const,
   availability: ["availability"] as const,
+  today: ["today"] as const,
 };
+
+// Any task or availability change can reorder the Today ranking, so those
+// mutations invalidate it alongside their own lists.
+async function invalidateToday(queryClient: ReturnType<typeof useQueryClient>): Promise<void> {
+  await queryClient.invalidateQueries({ queryKey: queryKeys.today });
+}
 
 export function useHealth(): UseQueryResult<HealthDto> {
   return useQuery({
@@ -63,7 +70,10 @@ export function useCreateCourse(): UseMutationResult<CourseDto, Error, CreateCou
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (input: CreateCourseRequest) => api.createCourse(input),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.coursesAll }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: queryKeys.coursesAll });
+      await invalidateToday(queryClient);
+    },
   });
 }
 
@@ -76,7 +86,10 @@ export function useUpdateCourse(): UseMutationResult<CourseDto, Error, UpdateCou
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ id, input }: UpdateCourseVariables) => api.updateCourse(id, input),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.coursesAll }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: queryKeys.coursesAll });
+      await invalidateToday(queryClient);
+    },
   });
 }
 
@@ -89,6 +102,7 @@ export function useDeleteCourse(): UseMutationResult<void, Error, string> {
       // are stale too.
       await queryClient.invalidateQueries({ queryKey: queryKeys.coursesAll });
       await queryClient.invalidateQueries({ queryKey: queryKeys.tasksAll });
+      await invalidateToday(queryClient);
     },
   });
 }
@@ -112,7 +126,10 @@ export function useCreateTask(): UseMutationResult<TaskDto, Error, CreateTaskReq
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (input: CreateTaskRequest) => api.createTask(input),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.tasksAll }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: queryKeys.tasksAll });
+      await invalidateToday(queryClient);
+    },
   });
 }
 
@@ -128,6 +145,7 @@ export function useUpdateTask(): UseMutationResult<TaskDto, Error, UpdateTaskVar
     onSuccess: async (task) => {
       queryClient.setQueryData(queryKeys.task(task.id), task);
       await queryClient.invalidateQueries({ queryKey: queryKeys.tasksAll });
+      await invalidateToday(queryClient);
     },
   });
 }
@@ -139,6 +157,7 @@ export function useCompleteTask(): UseMutationResult<TaskDto, Error, string> {
     onSuccess: async (task) => {
       queryClient.setQueryData(queryKeys.task(task.id), task);
       await queryClient.invalidateQueries({ queryKey: queryKeys.tasksAll });
+      await invalidateToday(queryClient);
     },
   });
 }
@@ -150,6 +169,7 @@ export function useDeleteTask(): UseMutationResult<void, Error, string> {
     onSuccess: async (_data, id) => {
       queryClient.removeQueries({ queryKey: queryKeys.task(id) });
       await queryClient.invalidateQueries({ queryKey: queryKeys.tasksAll });
+      await invalidateToday(queryClient);
     },
   });
 }
@@ -169,8 +189,16 @@ export function useUpdateAvailability(): UseMutationResult<
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (input: UpdateAvailabilityRequest) => api.updateAvailability(input),
-    onSuccess: (availability) => {
+    onSuccess: async (availability) => {
       queryClient.setQueryData(queryKeys.availability, availability);
+      await invalidateToday(queryClient);
     },
+  });
+}
+
+export function useToday(): UseQueryResult<TodayDto> {
+  return useQuery({
+    queryKey: queryKeys.today,
+    queryFn: ({ signal }) => api.today({ signal }),
   });
 }
