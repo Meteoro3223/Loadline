@@ -10,13 +10,16 @@ import {
   PayloadTooLargeError,
 } from "./errors.js";
 import { CACHE_CONTROL_HEADER, NO_STORE_CACHE_CONTROL } from "./middleware/no-store.js";
+import { AvailabilityRepository } from "./repositories/availability.repository.js";
 import { CourseRepository } from "./repositories/course.repository.js";
 import { TaskRepository } from "./repositories/task.repository.js";
 import { WorkspaceRepository } from "./repositories/workspace.repository.js";
+import { createAvailabilityRouter } from "./routes/availability.js";
 import { createCoursesRouter } from "./routes/courses.js";
 import { createTasksRouter } from "./routes/tasks.js";
 import { createApiRouter } from "./routes/index.js";
 import type { ProtectedRoute } from "./routes/index.js";
+import { AvailabilityService } from "./services/availability.service.js";
 import { CoursesService } from "./services/courses.service.js";
 import { TasksService } from "./services/tasks.service.js";
 import { WorkspaceSessionService } from "./services/workspace-session.service.js";
@@ -71,6 +74,7 @@ export function createApp(options: CreateAppOptions = {}): Express {
   const courseRepository = new CourseRepository(prisma);
   const courses = new CoursesService(courseRepository, clock);
   const tasks = new TasksService(new TaskRepository(prisma), courseRepository, clock);
+  const availability = new AvailabilityService(new AvailabilityRepository(prisma));
 
   app.use(
     "/api/v1",
@@ -81,6 +85,7 @@ export function createApp(options: CreateAppOptions = {}): Express {
       protectedRouters: [
         { path: "/courses", router: createCoursesRouter(courses) },
         { path: "/tasks", router: createTasksRouter(tasks) },
+        { path: "/availability", router: createAvailabilityRouter(availability) },
         ...(options.protectedRouters ?? []),
       ],
     }),
