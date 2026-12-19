@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { APP_NAME, COPY } from "./copy.js";
+import { Logo } from "./Logo.js";
 
 type HealthState =
   | { kind: "loading" }
@@ -76,7 +77,10 @@ export function App(): React.JSX.Element {
         aria-busy={health.kind === "loading"}
         className="w-full max-w-md rounded-2xl bg-white p-6 shadow"
       >
-        <h1 className="text-2xl font-bold text-slate-900">{APP_NAME}</h1>
+        <div className="flex items-center gap-3">
+          <Logo className="h-9 w-9" />
+          <h1 className="text-2xl font-bold text-[#0a2a5e]">{APP_NAME}</h1>
+        </div>
         <h2 className="mt-1 text-lg font-semibold text-slate-700">{COPY.healthTitle}</h2>
         <p className="mt-1 text-sm text-slate-600">{COPY.healthSubtitle}</p>
 

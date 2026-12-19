@@ -1,5 +1,7 @@
 # Loadline
 
+<p align="center"><img src="apps/web/public/favicon.svg" alt="Loadline logo" width="72" /></p>
+
 Workload planner: enter tasks with deadlines, importance and estimated effort,
 and get an answer to "what should I do today to hit my deadlines without
 overloading myself?" using an explainable priority engine.
