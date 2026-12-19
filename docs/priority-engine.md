@@ -24,8 +24,10 @@ The engine exists to make prioritisation **explicable**:
 - It is deterministic: the same tasks, availability, `now` and configuration
   always produce the same ranking, independent of input order.
 
-The engine ranks tasks. It does not schedule them; see [Limitations](#limitations)
-and the weekly planner in `PLAN.md`, section 7.
+The engine ranks tasks and detects collective overload (see
+[Collective overload detection](#collective-overload-detection-p2-t10)). It
+does not schedule tasks; see [Limitations](#limitations) and the weekly
+planner in `PLAN.md`, section 7.
 
 ## Inputs and outputs
 
@@ -197,6 +199,34 @@ critical task with zero capacity gets `NO_TIME_LEFT` instead of
 `TIGHT_SCHEDULE`. The engine returns codes only; the Spanish UI copy lives in
 the web app.
 
+## Collective overload detection (P2-T10)
+
+`checkOverload(tasks, availability, now)` answers a different question from
+the ranking: **can everything pending actually be finished in time,
+together?** Each task can fit on its own (pressure at most `1`) while the
+set still overloads the calendar.
+
+Pending tasks are ordered by deadline and, at each distinct deadline `d`,
+the accumulated remaining minutes of every task due at or before `d`
+(demand) are compared with the capacity available until `d`, using the same
+calendar-day counting as `availableMinutes`. Because every task can start
+now and be split into blocks, demand at or below capacity at every deadline
+is the exact feasibility condition; no allocation is computed.
+
+The result reports the worst deficit (the largest; the earliest deadline
+wins ties) with its `deadline`, `demandMinutes` and `capacityMinutes`. When
+the load is feasible, `deficitMinutes` is `0`, `deadline` is `null`, and
+demand/capacity describe the last deadline evaluated (`0` / `0` with nothing
+pending). Validation mirrors `rankTasks`: duplicate ids, invalid dates and
+an invalid timezone throw a `RangeError`.
+
+Worked example (scenario S9, 180 minutes every day): task A needs 300
+minutes due in 2 days (360 capacity, pressure `0.83`) and task B needs 300
+due in 3 days (540 capacity, pressure `0.56`). At B's deadline the demand is
+`600` against `540` capacity, so the check reports a deficit of `60`
+minutes at B's deadline. The Today view surfaces this as a warning; it never
+discards tasks automatically.
+
 ## EngineConfig defaults
 
 `DEFAULT_ENGINE_CONFIG` in `packages/core/src/config.ts` holds:
@@ -329,12 +359,10 @@ effort is large relative to the time available.
   value produces stale pressure. Phase 4 updates it from recorded sessions with
   confirmation, but the engine still receives it as an input.
 
-- **No planner yet.** This document describes ranking, not scheduling. The
-  engine says which task is most urgent; it does not decide which day to work on
-  it, reserve blocks, or detect that a week is collectively overloaded. The
-  weekly planner (cumulative feasibility, deficits and EDF allocation) is phase 5
-  and is specified in `PLAN.md`, section 7. A set of tasks can each have pressure
-  at most `1` and still overload the week together (scenario S9).
+- **Detection, not scheduling.** The engine ranks tasks and detects
+  collective overload, but it does not decide which day to work on a task or
+  reserve blocks. The EDF allocation is phase 5 and is specified in
+  `PLAN.md`, section 7.
 
 - **Weekly capacity only.** Availability is a repeating weekly pattern. Holidays,
   exam weeks and one-off changes are not part of `availableMinutes`; per-date

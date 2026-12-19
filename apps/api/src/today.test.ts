@@ -69,6 +69,13 @@ describe("today API", () => {
     expect(res.body).toEqual({
       generatedAt: NOW.toISOString(),
       timezone: "Europe/Madrid",
+      overload: {
+        feasible: true,
+        deficitMinutes: 0,
+        deadline: null,
+        demandMinutes: 0,
+        capacityMinutes: 0,
+      },
       items: [],
     });
     expect(res.headers["cache-control"]).toBe("no-store");
@@ -189,6 +196,56 @@ describe("today API", () => {
     expect(await getToday(app, cookieB)).toEqual([]);
     const itemsA = await getToday(app, cookieA);
     expect(itemsA.map((item) => item.task.title)).toEqual(["De A"]);
+  });
+
+  it("S9: reports the collective overload deficit through the API", async () => {
+    const app = createTestApp();
+    const cookie = await createSessionCookie(app);
+
+    // Defaults are 180 min Mon-Fri. A: 300 min due Wednesday (360 capacity).
+    // B: 300 min due Thursday (540 capacity). Together: 600 vs 540.
+    await createTask(app, cookie, {
+      title: "A",
+      dueAt: "2030-01-09T17:00:00.000Z",
+      estimatedMinutes: 300,
+    });
+    await createTask(app, cookie, {
+      title: "B",
+      dueAt: "2030-01-10T17:00:00.000Z",
+      estimatedMinutes: 300,
+    });
+
+    const res = await request(app).get("/api/v1/today").set("Cookie", cookie).expect(200);
+
+    expect(res.body.overload).toEqual({
+      feasible: false,
+      deficitMinutes: 60,
+      deadline: "2030-01-10T17:00:00.000Z",
+      demandMinutes: 600,
+      capacityMinutes: 540,
+    });
+  });
+
+  it("reports a feasible load when cumulative demand fits the capacity", async () => {
+    const app = createTestApp();
+    const cookie = await createSessionCookie(app);
+
+    await createTask(app, cookie, {
+      title: "Holgada",
+      dueAt: "2030-01-12T17:00:00.000Z",
+      estimatedMinutes: 60,
+    });
+
+    const res = await request(app).get("/api/v1/today").set("Cookie", cookie).expect(200);
+
+    // Monday to Friday at the 180-minute default.
+    expect(res.body.overload).toEqual({
+      feasible: true,
+      deficitMinutes: 0,
+      deadline: null,
+      demandMinutes: 60,
+      capacityMinutes: 900,
+    });
   });
 
   it("rejects requests without a session cookie", async () => {

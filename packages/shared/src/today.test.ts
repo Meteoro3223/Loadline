@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { todayDtoSchema, todayItemSchema } from "./today.js";
+import { todayDtoSchema, todayItemSchema, todayOverloadSchema } from "./today.js";
 
 const TASK = {
   id: "00000000-0000-4000-8000-000000000001",
@@ -29,16 +29,33 @@ const ITEM = {
   reasons: ["TIGHT_SCHEDULE", "HIGH_IMPORTANCE"],
 };
 
+const OVERLOAD = {
+  feasible: false,
+  deficitMinutes: 60,
+  deadline: "2030-01-10T17:00:00.000Z",
+  demandMinutes: 600,
+  capacityMinutes: 540,
+};
+
+const FEASIBLE = {
+  feasible: true,
+  deficitMinutes: 0,
+  deadline: null,
+  demandMinutes: 0,
+  capacityMinutes: 0,
+};
+
 describe("todayDtoSchema", () => {
   it("accepts a ranked response and an empty one", () => {
     const dto = {
       generatedAt: "2030-01-07T08:00:00.000Z",
       timezone: "Europe/Madrid",
+      overload: OVERLOAD,
       items: [ITEM],
     };
 
     expect(todayDtoSchema.parse(dto)).toEqual(dto);
-    expect(todayDtoSchema.parse({ ...dto, items: [] }).items).toEqual([]);
+    expect(todayDtoSchema.parse({ ...dto, overload: FEASIBLE, items: [] }).items).toEqual([]);
   });
 
   it("accepts a negative daysUntilDue for overdue tasks", () => {
@@ -69,18 +86,57 @@ describe("todayDtoSchema", () => {
   });
 
   it.each([
-    ["a non-ISO generatedAt", { generatedAt: "hoy", timezone: "Europe/Madrid", items: [] }],
-    ["an empty timezone", { generatedAt: "2030-01-07T08:00:00.000Z", timezone: "", items: [] }],
+    [
+      "a non-ISO generatedAt",
+      { generatedAt: "hoy", timezone: "Europe/Madrid", overload: FEASIBLE, items: [] },
+    ],
+    [
+      "an empty timezone",
+      { generatedAt: "2030-01-07T08:00:00.000Z", timezone: "", overload: FEASIBLE, items: [] },
+    ],
     [
       "a client-supplied workspaceId",
       {
         generatedAt: "2030-01-07T08:00:00.000Z",
         timezone: "Europe/Madrid",
+        overload: FEASIBLE,
         items: [],
         workspaceId: "00000000-0000-4000-8000-000000000002",
       },
     ],
   ])("rejects %s", (_label, dto) => {
     expect(todayDtoSchema.safeParse(dto).success).toBe(false);
+  });
+});
+
+describe("todayOverloadSchema", () => {
+  it("accepts an infeasible and a feasible verdict", () => {
+    expect(todayOverloadSchema.parse(OVERLOAD)).toEqual(OVERLOAD);
+    expect(todayOverloadSchema.parse(FEASIBLE)).toEqual(FEASIBLE);
+  });
+
+  it.each([
+    ["a negative deficit", { ...OVERLOAD, deficitMinutes: -1 }],
+    ["a fractional deficit", { ...OVERLOAD, deficitMinutes: 1.5 }],
+    ["a non-ISO deadline", { ...OVERLOAD, deadline: "mañana" }],
+    ["negative demand", { ...OVERLOAD, demandMinutes: -60 }],
+    ["fractional capacity", { ...OVERLOAD, capacityMinutes: 540.5 }],
+    ["an unknown field", { ...OVERLOAD, taskId: "x" }],
+    [
+      "a missing feasible flag",
+      { deficitMinutes: 0, deadline: null, demandMinutes: 0, capacityMinutes: 0 },
+    ],
+  ])("rejects %s", (_label, overload) => {
+    expect(todayOverloadSchema.safeParse(overload).success).toBe(false);
+  });
+
+  it("rejects a today response without the overload verdict", () => {
+    expect(
+      todayDtoSchema.safeParse({
+        generatedAt: "2030-01-07T08:00:00.000Z",
+        timezone: "Europe/Madrid",
+        items: [],
+      }).success,
+    ).toBe(false);
   });
 });

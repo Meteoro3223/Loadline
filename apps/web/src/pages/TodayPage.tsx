@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 import { useCourses, useHealth, useToday } from "../api/hooks.js";
+import { OverloadWarning } from "../components/today/OverloadWarning.js";
 import { TodayItemCard } from "../components/today/TodayItemCard.js";
 import { COPY } from "../copy.js";
 import { formatTodayDate } from "../lib/today-format.js";
@@ -28,6 +29,10 @@ export function TodayPage(): React.JSX.Element {
           </p>
         ) : null}
       </header>
+
+      {today.data !== undefined ? (
+        <OverloadWarning overload={today.data.overload} timezone={today.data.timezone} />
+      ) : null}
 
       {today.isPending ? (
         <p aria-live="polite" aria-busy="true" className="mt-6 text-sm text-slate-600">
