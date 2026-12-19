@@ -4,6 +4,7 @@ import {
   demoResetResponseSchema,
   taskDtoSchema,
   todayDtoSchema,
+  workspaceExportSchema,
 } from "@loadline/shared";
 import type {
   AvailabilityDto,
@@ -20,6 +21,7 @@ import type {
   updateTaskSchema,
 } from "@loadline/shared";
 import { z } from "zod";
+import { filenameFromContentDisposition } from "../lib/download.js";
 
 // Typed API client (P2-T7). Every response is parsed with the shared Zod
 // schemas, so a contract drift between api and web fails loudly here instead
@@ -279,6 +281,61 @@ export const api = {
   // The ranking is computed by the server engine; the web only renders it.
   today(options: RequestOptions = {}): Promise<TodayDto> {
     return request("/today", todayDtoSchema, { signal: options.signal });
+  },
+
+  // Downloads the full workspace export (P3-T7) as a Blob. The payload is
+  // validated against the shared schema before it is offered as a backup,
+  // so a contract drift fails here instead of saving a broken file. The
+  // filename comes from the server's Content-Disposition header.
+  async exportWorkspace(options: RequestOptions = {}): Promise<{ blob: Blob; filename: string }> {
+    const response = await fetch(`${API_BASE}/workspace/export`, {
+      signal: options.signal,
+      credentials: "same-origin",
+    });
+
+    if (!response.ok) {
+      let payload: unknown = null;
+      try {
+        payload = await response.json();
+      } catch {
+        payload = null;
+      }
+      const envelope = errorEnvelopeSchema.safeParse(payload);
+      if (envelope.success) {
+        const { code, message, details } = envelope.data.error;
+        throw new ApiClientError(response.status, code, message, details);
+      }
+      throw new ApiClientError(
+        response.status,
+        "HTTP_ERROR",
+        `Request failed with status ${response.status}`,
+      );
+    }
+
+    const text = await response.text();
+    let payload: unknown = null;
+    try {
+      payload = JSON.parse(text) as unknown;
+    } catch {
+      payload = null;
+    }
+    const parsed = workspaceExportSchema.safeParse(payload);
+    if (!parsed.success) {
+      throw new ApiClientError(
+        response.status,
+        "INVALID_RESPONSE",
+        "The API response did not match the expected schema",
+        parsed.error.issues,
+      );
+    }
+
+    return {
+      blob: new Blob([text], { type: "application/json" }),
+      filename: filenameFromContentDisposition(
+        response.headers.get("content-disposition"),
+        "loadline-export.json",
+      ),
+    };
   },
 
   // Wipes this workspace and re-seeds the example data (P3-T1). The server

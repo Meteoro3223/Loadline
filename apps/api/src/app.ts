@@ -20,6 +20,7 @@ import { createCoursesRouter } from "./routes/courses.js";
 import { createDemoRouter } from "./routes/demo.js";
 import { createTasksRouter } from "./routes/tasks.js";
 import { createTodayRouter } from "./routes/today.js";
+import { createWorkspaceExportRouter } from "./routes/workspace-export.js";
 import { createApiRouter } from "./routes/index.js";
 import type { ProtectedRoute } from "./routes/index.js";
 import { AvailabilityService } from "./services/availability.service.js";
@@ -27,6 +28,7 @@ import { CoursesService } from "./services/courses.service.js";
 import { DemoService } from "./services/demo.service.js";
 import { TasksService } from "./services/tasks.service.js";
 import { TodayService } from "./services/today.service.js";
+import { WorkspaceExportService } from "./services/workspace-export.service.js";
 import { WorkspaceSessionService } from "./services/workspace-session.service.js";
 
 export interface CreateAppOptions {
@@ -92,6 +94,13 @@ export function createApp(options: CreateAppOptions = {}): Express {
   const tasks = new TasksService(taskRepository, courseRepository, clock);
   const availability = new AvailabilityService(new AvailabilityRepository(prisma));
   const today = new TodayService(workspaceRepository, taskRepository, availability, clock);
+  const workspaceExport = new WorkspaceExportService(
+    workspaceRepository,
+    courses,
+    tasks,
+    availability,
+    clock,
+  );
 
   app.use(
     "/api/v1",
@@ -104,6 +113,7 @@ export function createApp(options: CreateAppOptions = {}): Express {
         { path: "/tasks", router: createTasksRouter(tasks) },
         { path: "/availability", router: createAvailabilityRouter(availability) },
         { path: "/today", router: createTodayRouter(today) },
+        { path: "/workspace/export", router: createWorkspaceExportRouter(workspaceExport) },
         { path: "/demo", router: createDemoRouter(demo) },
         ...(options.protectedRouters ?? []),
       ],
