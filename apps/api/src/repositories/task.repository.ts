@@ -86,6 +86,16 @@ export class TaskRepository {
     });
   }
 
+  // Open tasks for the Today ranking. The engine also excludes DONE tasks,
+  // but not loading them keeps the query proportional to actionable work.
+  async listOpen(workspaceId: string): Promise<TaskRecord[]> {
+    return this.prisma.task.findMany({
+      where: { workspaceId, status: { not: "DONE" } },
+      orderBy: [{ dueAt: "asc" }, { id: "asc" }],
+      select: TASK_SELECT,
+    });
+  }
+
   async findById(workspaceId: string, id: string): Promise<TaskRecord | null> {
     return this.prisma.task.findFirst({
       where: { id, workspaceId },

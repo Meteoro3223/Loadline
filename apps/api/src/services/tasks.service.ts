@@ -7,8 +7,9 @@ import type {
   UpdateTaskRecordInput,
 } from "../repositories/task.repository.js";
 
-// The DTO never carries `workspaceId`; ownership stays server-side.
-function toDto(task: TaskRecord): TaskDto {
+// The DTO never carries `workspaceId`; ownership stays server-side. Exported
+// so the Today service maps ranked tasks exactly like the tasks API does.
+export function toTaskDto(task: TaskRecord): TaskDto {
   return {
     id: task.id,
     courseId: task.courseId,
@@ -38,7 +39,7 @@ export class TasksService {
       ...(query.courseId === undefined ? {} : { courseId: query.courseId }),
       sort: query.sort,
     });
-    return rows.map(toDto);
+    return rows.map(toTaskDto);
   }
 
   async get(workspaceId: string, id: string): Promise<TaskDto> {
@@ -46,7 +47,7 @@ export class TasksService {
     if (task === null) {
       throw new NotFoundError("Task");
     }
-    return toDto(task);
+    return toTaskDto(task);
   }
 
   async create(workspaceId: string, input: CreateTaskInput): Promise<TaskDto> {
@@ -65,7 +66,7 @@ export class TasksService {
       remainingMinutes: input.remainingMinutes ?? input.estimatedMinutes,
       status: "TODO",
     });
-    return toDto(created);
+    return toTaskDto(created);
   }
 
   async update(workspaceId: string, id: string, input: UpdateTaskInput): Promise<TaskDto> {
@@ -117,7 +118,7 @@ export class TasksService {
     if (updated === null) {
       throw new NotFoundError("Task");
     }
-    return toDto(updated);
+    return toTaskDto(updated);
   }
 
   async delete(workspaceId: string, id: string): Promise<void> {

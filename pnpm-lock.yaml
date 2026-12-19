@@ -41,6 +41,9 @@ importers:
 
   apps/api:
     dependencies:
+      '@loadline/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@loadline/shared':
         specifier: workspace:*
         version: link:../../packages/shared

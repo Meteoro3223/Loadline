@@ -32,6 +32,15 @@ export class WorkspaceRepository {
     });
   }
 
+  // Scoped by the authenticated workspace id; used to read the workspace
+  // timezone for calendar-day logic. Never takes an id from the client.
+  async findById(workspaceId: string): Promise<WorkspaceRecord | null> {
+    return this.prisma.workspace.findUnique({
+      where: { id: workspaceId },
+      select: WORKSPACE_SELECT,
+    });
+  }
+
   async findByTokenHash(tokenHash: string): Promise<WorkspaceRecord | null> {
     return this.prisma.workspace.findUnique({
       where: { tokenHash },
