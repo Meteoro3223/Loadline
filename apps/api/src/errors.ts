@@ -29,6 +29,27 @@ export class UnauthorizedError extends ApiError {
   }
 }
 
+export interface ValidationIssue {
+  path: string;
+  message: string;
+}
+
+// Zod failures at the edge. `details` carries one entry per issue so the web
+// app can point at the offending field; messages come from the shared schemas.
+export class ValidationError extends ApiError {
+  constructor(issues: ValidationIssue[]) {
+    super(400, "VALIDATION_ERROR", "Request validation failed", issues);
+  }
+}
+
+// A missing row and a row owned by another workspace are indistinguishable:
+// both are this error, so ids cannot be probed across workspaces.
+export class NotFoundError extends ApiError {
+  constructor(resource: string) {
+    super(404, "NOT_FOUND", `${resource} not found`);
+  }
+}
+
 export class InvalidJsonError extends ApiError {
   constructor() {
     super(400, "INVALID_JSON", "Malformed JSON body");

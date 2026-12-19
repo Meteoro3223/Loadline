@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@prisma/client": "^6.0.0",
+    "@proyecto-c/shared": "workspace:*",
     "express": "^4.21.2"
   },
   "devDependencies": {

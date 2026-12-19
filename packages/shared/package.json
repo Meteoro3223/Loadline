@@ -14,7 +14,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@proyecto-c/core": "workspace:*"
+    "@proyecto-c/core": "workspace:*",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "typescript": "^5.9.3"
