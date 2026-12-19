@@ -307,7 +307,7 @@ Tamaño relativo: S, M, L. Cada fase termina con algo ejecutable. **Las fases 0 
 - [x] **P2-T7** Web: estructura de la app, rutas, TanStack Query y cliente API tipado con los esquemas de `shared`.
 - [x] **P2-T8** Web: pantallas de asignaturas y tareas (listado, formulario con validación, completar).
 - [x] **P2-T9** Web: vista **Hoy** con el ranking y un desplegable "¿por qué?" que muestra el desglose.
-- [ ] **P2-T10** Aviso de sobrecarga colectiva en Hoy: comprobación de viabilidad por carga acumulada y déficit en minutos (adelanto de P5-T2, solo detección, sin reparto). Tests S9 en `core` y aviso visible en la web.
+- [x] **P2-T10** Aviso de sobrecarga colectiva en Hoy: comprobación de viabilidad por carga acumulada y déficit en minutos (adelanto de P5-T2, solo detección, sin reparto). Tests S9 en `core` y aviso visible en la web.
 
 **Criterio:** creo asignaturas y tareas reales y la vista Hoy las ordena de forma coherente y explicada. Un test demuestra que un workspace no puede ver datos de otro.
 
@@ -338,7 +338,7 @@ Tamaño relativo: S, M, L. Cada fase termina con algo ejecutable. **Las fases 0 
 ### Fase 5 — Planificación semanal (L)
 
 - [ ] **P5-T1** Documento de especificación del planner y tipos en `core`.
-- [x] **P5-T2** ~~Comprobación de viabilidad por carga acumulada y cálculo del déficit. Tests S9.~~ Adelantada a **P2-T10** (2026-12-19): la detección llega con la vista Hoy; el reparto sigue en esta fase.
+- [x] **P5-T2** ~~Comprobación de viabilidad por carga acumulada y cálculo del déficit. Tests S9.~~ Adelantada y completada en **P2-T10** (2026-12-19): la detección llega con la vista Hoy; el reparto EDF sigue en esta fase.
 - [ ] **P5-T3** Reparto voraz EDF con bloque mínimo. Tests S10 y casos límite.
 - [ ] **P5-T4** `GET /plan/week` y excepciones de disponibilidad por fecha (opcional).
 - [ ] **P5-T5** Web: vista del plan semanal y aviso de sobrecarga indicando qué fecha límite está en riesgo y cuántos minutos faltan.

@@ -38,9 +38,22 @@ export const todayItemSchema = z.strictObject({
 
 export type TodayItemDto = z.infer<typeof todayItemSchema>;
 
+// Collective overload detection (P2-T10): cumulative demand vs capacity at
+// the worst deadline. `deadline` is null exactly when the load is feasible.
+export const todayOverloadSchema = z.strictObject({
+  feasible: z.boolean(),
+  deficitMinutes: z.number().int().min(0),
+  deadline: z.iso.datetime().nullable(),
+  demandMinutes: z.number().int().min(0),
+  capacityMinutes: z.number().int().min(0),
+});
+
+export type TodayOverloadDto = z.infer<typeof todayOverloadSchema>;
+
 export const todayDtoSchema = z.strictObject({
   generatedAt: z.iso.datetime(),
   timezone: z.string().min(1),
+  overload: todayOverloadSchema,
   items: z.array(todayItemSchema),
 });
 

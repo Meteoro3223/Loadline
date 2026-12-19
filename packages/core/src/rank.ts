@@ -157,8 +157,9 @@ function compareCandidates(a: Candidate, b: Candidate): number {
 /**
  * Rejects duplicated task ids, including those of `DONE` tasks: a duplicate is
  * a caller bug regardless of the task's status. The error names the id.
+ * Shared with `checkOverload`; not part of the package's public surface.
  */
-function assertUniqueIds(tasks: readonly RankableTask[]): void {
+export function assertUniqueIds(tasks: readonly RankableTask[]): void {
   const seen = new Set<string>();
 
   for (const task of tasks) {

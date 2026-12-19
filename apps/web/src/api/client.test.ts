@@ -105,6 +105,13 @@ describe("api client", () => {
       jsonResponse(200, {
         generatedAt: "2030-01-07T08:00:00.000Z",
         timezone: "Europe/Madrid",
+        overload: {
+          feasible: true,
+          deficitMinutes: 0,
+          deadline: null,
+          demandMinutes: 240,
+          capacityMinutes: 360,
+        },
         items: [
           {
             task: {

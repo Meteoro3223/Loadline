@@ -40,6 +40,12 @@ export const COPY = {
   todayComplete: "Completar",
   todayCompleting: "Completando…",
   todayCompleteError: "No se ha podido completar la tarea. Inténtalo de nuevo.",
+  overloadTitle: "Sobrecarga colectiva",
+  overloadBody: (deficit: string, deadline: string, demand: string, capacity: string): string =>
+    `Aunque cada tarea quepa por separado, juntas no llegan: te faltan ${deficit} para la entrega del ${deadline}. Necesitas ${demand} y tu disponibilidad hasta entonces suma ${capacity}.`,
+  overloadSuggestion:
+    "Reduce el alcance de alguna tarea, mueve una entrega o aumenta tu disponibilidad.",
+  overloadAvailabilityAction: "Revisar mi disponibilidad",
   todayServiceOk: "Servicio disponible",
   todayServiceDegraded: "Servicio degradado: la base de datos no responde",
   todayServiceError: "Sin contacto con la API",
