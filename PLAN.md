@@ -305,7 +305,7 @@ Tamaño relativo: S, M, L. Cada fase termina con algo ejecutable. **Las fases 0 
 - [x] **P2-T5** API de disponibilidad con valores por defecto.
 - [x] **P2-T6** `GET /today` usando el motor de `core`; tests de integración del ranking a través de la API.
 - [x] **P2-T7** Web: estructura de la app, rutas, TanStack Query y cliente API tipado con los esquemas de `shared`.
-- [ ] **P2-T8** Web: pantallas de asignaturas y tareas (listado, formulario con validación, completar).
+- [x] **P2-T8** Web: pantallas de asignaturas y tareas (listado, formulario con validación, completar).
 - [ ] **P2-T9** Web: vista **Hoy** con el ranking y un desplegable "¿por qué?" que muestra el desglose.
 - [ ] **P2-T10** Aviso de sobrecarga colectiva en Hoy: comprobación de viabilidad por carga acumulada y déficit en minutos (adelanto de P5-T2, solo detección, sin reparto). Tests S9 en `core` y aviso visible en la web.
 
