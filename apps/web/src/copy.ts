@@ -1,5 +1,5 @@
-// Single display name for the provisional project name (see AGENTS.md).
-export const APP_NAME = "Proyecto_C";
+// Single display name for the project (see AGENTS.md).
+export const APP_NAME = "Loadline";
 
 // Centralised UI copy in Spanish (es-ES). No i18n framework in v1.
 export const COPY = {

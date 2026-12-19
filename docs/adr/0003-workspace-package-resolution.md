@@ -23,7 +23,7 @@ Option 1 for development: both packages expose `./src/index.ts` via the
 TypeScript source directly, so `pnpm check` works with no prior build step.
 
 Production bundling of the workspace packages (how the `api` Docker image and
-`tsc` emit handle the bare `@proyecto-c/*` specifiers at runtime) is deferred
+`tsc` emit handle the bare `@loadline/*` specifiers at runtime) is deferred
 to P3-T4, which owns the production build.
 
 ## Consequences

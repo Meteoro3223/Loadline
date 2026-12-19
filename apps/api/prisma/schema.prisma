@@ -1,4 +1,4 @@
-// Prisma schema for the Proyecto_C API.
+// Prisma schema for the Loadline API.
 // Domain models and the initial migration arrive in P2-T1.
 generator client {
   provider = "prisma-client-js"

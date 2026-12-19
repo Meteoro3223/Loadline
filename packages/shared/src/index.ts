@@ -1,4 +1,4 @@
-import type { RankableTask } from "@proyecto-c/core";
+import type { RankableTask } from "@loadline/core";
 
 // Zod schemas and DTO types shared by the api and web apps (P2 onwards).
 export * from "./courses.js";

@@ -5,9 +5,9 @@ Humans: the product/architecture plan lives in `PLAN.md` (Spanish). This file is
 
 ## Project in one paragraph
 
-**Proyecto_C** (provisional name) is a workload planner: the user enters tasks with deadlines, importance and estimated effort, and the app answers "what should I do today to hit my deadlines without overloading myself?" using an **explainable priority engine** (not an opaque AI). The public demo uses **anonymous workspaces** (no accounts).
+**Loadline** is a workload planner: the user enters tasks with deadlines, importance and estimated effort, and the app answers "what should I do today to hit my deadlines without overloading myself?" using an **explainable priority engine** (not an opaque AI). The public demo uses **anonymous workspaces** (no accounts).
 
-The name is provisional. Do not hardcode it: use the slug `proyecto-c` for package scopes (`@proyecto-c/*`) and a single `APP_NAME` constant for display.
+The name comes from a ship's load line: the mark that shows how much load it can carry safely. Use the slug `loadline` for package scopes (`@loadline/*`) and a single `APP_NAME` constant for display; do not hardcode the display name elsewhere.
 
 ## Source of truth
 

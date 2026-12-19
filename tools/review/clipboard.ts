@@ -35,7 +35,7 @@ export function copyToClipboard(text: string): Promise<boolean> {
     };
 
     try {
-      tempDir = mkdtempSync(path.join(os.tmpdir(), "proyecto-c-review-"));
+      tempDir = mkdtempSync(path.join(os.tmpdir(), "loadline-review-"));
       const packetPath = path.join(tempDir, "packet.txt");
       writeFileSync(packetPath, text, "utf8");
 

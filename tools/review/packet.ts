@@ -182,7 +182,7 @@ async function lookupPullRequest(repo: GitHubRepo, branch: string): Promise<Pull
   try {
     const response = await fetch(buildPullRequestApiUrl(repo, branch), {
       headers: {
-        "User-Agent": "proyecto-c-review-packet",
+        "User-Agent": "loadline-review-packet",
         Accept: "application/vnd.github+json",
       },
       signal: controller.signal,

@@ -1,23 +1,20 @@
-name: proyecto-c
+name: loadline
 
 services:
   db:
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-proyecto_c}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-proyecto_c_dev}
-      POSTGRES_DB: ${POSTGRES_DB:-proyecto_c_dev}
+      POSTGRES_USER: ${POSTGRES_USER:-loadline}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-loadline_dev}
+      POSTGRES_DB: ${POSTGRES_DB:-loadline_dev}
     ports:
       - "${POSTGRES_PORT:-5432}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
       test:
-        [
-          "CMD-SHELL",
-          "pg_isready -U $${POSTGRES_USER:-proyecto_c} -d $${POSTGRES_DB:-proyecto_c_dev}",
-        ]
+        ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-loadline} -d $${POSTGRES_DB:-loadline_dev}"]
       interval: 5s
       timeout: 5s
       retries: 5

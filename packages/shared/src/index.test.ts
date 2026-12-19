@@ -1,9 +1,9 @@
-import { DEFAULT_ENGINE_CONFIG } from "@proyecto-c/core";
+import { DEFAULT_ENGINE_CONFIG } from "@loadline/core";
 import { describe, expect, it } from "vitest";
 import { createCourseSchema } from "./index.js";
 
 describe("shared package", () => {
-  it("resolves @proyecto-c/core from source without a build step", () => {
+  it("resolves @loadline/core from source without a build step", () => {
     expect(DEFAULT_ENGINE_CONFIG.maxPressure).toBe(10);
   });
 

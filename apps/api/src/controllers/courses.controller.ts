@@ -3,7 +3,7 @@ import {
   createCourseSchema,
   listCoursesQuerySchema,
   updateCourseSchema,
-} from "@proyecto-c/shared";
+} from "@loadline/shared";
 import type { Request, Response } from "express";
 import { parseOrThrow } from "../lib/validate.js";
 import { getWorkspaceId } from "../middleware/require-workspace.js";

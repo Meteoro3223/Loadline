@@ -1,11 +1,11 @@
-# Proyecto_C — Plan de desarrollo
+# Loadline — Plan de desarrollo
 
-> **Nombre provisional.** No lo escribas a mano en el código: usa el slug `proyecto-c` y la constante `APP_NAME` (ver `AGENTS.md`).
+> **Nombre:** Loadline, por la línea de carga de un barco: la marca que indica cuánta carga puede llevar sin hundirse. En el código usa el slug `loadline` y la constante `APP_NAME` (ver `AGENTS.md`).
 > Este documento es la fuente de verdad del proyecto. `AGENTS.md` contiene las reglas de trabajo para el agente.
 
 ## 1. Visión
 
-Proyecto_C es un **planificador de carga de trabajo**. La persona introduce tareas con fecha límite, importancia y esfuerzo estimado, y la aplicación responde a una pregunta:
+Loadline es un **planificador de carga de trabajo**. La persona introduce tareas con fecha límite, importancia y esfuerzo estimado, y la aplicación responde a una pregunta:
 
 > **¿Qué debería hacer hoy para llegar a mis entregas sin sobrecargarme?**
 
@@ -49,7 +49,7 @@ Cuentas y autenticación, app móvil nativa, colaboración en tiempo real, notif
 ## 4. Arquitectura
 
 ```text
-proyecto-c/
+loadline/
 ├── apps/
 │   ├── web/            # React + TypeScript + Vite + Tailwind + Recharts
 │   └── api/            # Express + TypeScript + Prisma
@@ -393,7 +393,7 @@ and propose a Conventional Commit message.
 
 **Decisiones abiertas** (cerrar en el ADR de la fase correspondiente)
 
-- Nombre definitivo del proyecto.
+- Nombre definitivo del proyecto: **Loadline** (decidido el 2026-12-19).
 - Proveedor de despliegue (fase 3).
 - Disponibilidad por defecto de un workspace nuevo (valores propuestos en la sección 5).
 - Librería de fechas (fase 1): **decidida** en ADR-0004 (sin librería; `Intl.DateTimeFormat`). Librería de calendario (fase 6): abierta.

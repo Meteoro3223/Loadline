@@ -41,12 +41,12 @@ importers:
 
   apps/api:
     dependencies:
+      '@loadline/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
       '@prisma/client':
         specifier: ^6.0.0
         version: 6.19.3(prisma@6.19.3(typescript@5.9.3))(typescript@5.9.3)
-      '@proyecto-c/shared':
-        specifier: workspace:*
-        version: link:../../packages/shared
       express:
         specifier: ^4.21.2
         version: 4.22.3
@@ -115,7 +115,7 @@ importers:
 
   packages/shared:
     dependencies:
-      '@proyecto-c/core':
+      '@loadline/core':
         specifier: workspace:*
         version: link:../core
       zod:

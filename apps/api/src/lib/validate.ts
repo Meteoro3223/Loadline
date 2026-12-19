@@ -1,7 +1,7 @@
 import { ValidationError } from "../errors.js";
 
 // Structural view of a Zod schema, so the API does not need its own `zod`
-// dependency: the schemas themselves live in `@proyecto-c/shared`.
+// dependency: the schemas themselves live in `@loadline/shared`.
 interface SafeParseSchema<T> {
   safeParse(
     data: unknown,

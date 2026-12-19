@@ -1,11 +1,11 @@
-# Proyecto_C (provisional name)
+# Loadline
 
 Workload planner: enter tasks with deadlines, importance and estimated effort,
 and get an answer to "what should I do today to hit my deadlines without
 overloading myself?" using an explainable priority engine.
 
-> The name is provisional. Code uses the slug `proyecto-c` for package scopes
-> (`@proyecto-c/*`) and a single `APP_NAME` constant for display.
+> Named after a ship's load line — the mark that shows how much load it can
+> carry safely. Loadline shows whether your week is above or below yours.
 
 ## Repository layout
 
