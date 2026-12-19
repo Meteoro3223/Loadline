@@ -22,7 +22,7 @@ describe("parsePort", () => {
 });
 
 describe("loadEnv", () => {
-  const databaseUrl = "postgresql://proyecto_c:proyecto_c_dev@localhost:5432/proyecto_c_dev";
+  const databaseUrl = "postgresql://loadline:loadline_dev@localhost:5432/loadline_dev";
 
   it("returns the port and database URL", () => {
     expect(loadEnv({ DATABASE_URL: databaseUrl, PORT: "3000" })).toEqual({

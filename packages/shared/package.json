@@ -1,5 +1,5 @@
 {
-  "name": "@proyecto-c/shared",
+  "name": "@loadline/shared",
   "version": "0.0.0",
   "private": true,
   "description": "Zod schemas and DTO types shared by the api and web apps (placeholder until P2).",
@@ -14,7 +14,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@proyecto-c/core": "workspace:*",
+    "@loadline/core": "workspace:*",
     "zod": "^4.6.7"
   },
   "devDependencies": {

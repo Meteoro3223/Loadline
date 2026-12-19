@@ -1,4 +1,4 @@
-import type { CourseDto, CreateCourseInput, UpdateCourseInput } from "@proyecto-c/shared";
+import type { CourseDto, CreateCourseInput, UpdateCourseInput } from "@loadline/shared";
 import { NotFoundError } from "../errors.js";
 import type { CourseRecord, CourseRepository } from "../repositories/course.repository.js";
 
