@@ -1,10 +1,13 @@
 import { DEFAULT_ENGINE_CONFIG } from "@proyecto-c/core";
 import { describe, expect, it } from "vitest";
-import { SHARED_PLACEHOLDER } from "./index.js";
+import { createCourseSchema } from "./index.js";
 
-describe("shared placeholder", () => {
+describe("shared package", () => {
   it("resolves @proyecto-c/core from source without a build step", () => {
     expect(DEFAULT_ENGINE_CONFIG.maxPressure).toBe(10);
-    expect(SHARED_PLACEHOLDER).toBe("shared");
+  });
+
+  it("re-exports the course schemas from the package entry point", () => {
+    expect(createCourseSchema.parse({ name: "Física" }).name).toBe("Física");
   });
 });

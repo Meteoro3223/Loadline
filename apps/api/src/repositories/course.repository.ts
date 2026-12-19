@@ -40,9 +40,17 @@ const COURSE_SELECT = {
 export class CourseRepository {
   constructor(private readonly prisma: PrismaClient) {}
 
-  async list(workspaceId: string): Promise<CourseRecord[]> {
+  // `archived` narrows by archive state; omitting it lists everything.
+  async list(
+    workspaceId: string,
+    archived?: "active" | "archived" | "all",
+  ): Promise<CourseRecord[]> {
     return this.prisma.course.findMany({
-      where: { workspaceId },
+      where: {
+        workspaceId,
+        ...(archived === "active" ? { archivedAt: null } : {}),
+        ...(archived === "archived" ? { archivedAt: { not: null } } : {}),
+      },
       orderBy: [{ name: "asc" }, { id: "asc" }],
       select: COURSE_SELECT,
     });
