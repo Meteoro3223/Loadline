@@ -1,10 +1,13 @@
 import { createHash, randomBytes } from "node:crypto";
 import {
+  DEFAULT_WORKSPACE_TIMEZONE,
   isSessionSecret,
   LAST_SEEN_TOUCH_INTERVAL_MS,
   SESSION_SECRET_BYTES,
 } from "../config/session.js";
+import type { DemoRepository } from "../repositories/demo.repository.js";
 import type { WorkspaceRecord, WorkspaceRepository } from "../repositories/workspace.repository.js";
+import { buildDemoSeed } from "./demo-seed.js";
 
 export interface CreatedWorkspaceSession {
   workspace: WorkspaceRecord;
@@ -25,11 +28,25 @@ function hashSecret(secret: string): string {
 }
 
 export class WorkspaceSessionService {
-  constructor(private readonly workspaces: WorkspaceRepository) {}
+  // `demo` is present only when demo seeding is enabled (see `createApp`):
+  // new workspaces then start with the example data, created atomically with
+  // the workspace row. Without it, workspaces start empty, which is what the
+  // test suite expects unless a test opts in.
+  constructor(
+    private readonly workspaces: WorkspaceRepository,
+    private readonly demo?: DemoRepository,
+  ) {}
 
   async createWorkspaceSession(now: Date): Promise<CreatedWorkspaceSession> {
     const secret = randomBytes(SESSION_SECRET_BYTES).toString("base64url");
-    const workspace = await this.workspaces.create(hashSecret(secret), now);
+    const workspace =
+      this.demo === undefined
+        ? await this.workspaces.create(hashSecret(secret), now)
+        : await this.demo.createWorkspaceWithDemoSeed(
+            hashSecret(secret),
+            now,
+            buildDemoSeed(now, DEFAULT_WORKSPACE_TIMEZONE),
+          );
 
     // The raw secret is returned once, to be sent in the cookie. It is never
     // stored or logged.

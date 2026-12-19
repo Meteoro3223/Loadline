@@ -1,6 +1,7 @@
 import {
   availabilityDtoSchema,
   courseDtoSchema,
+  demoResetResponseSchema,
   taskDtoSchema,
   todayDtoSchema,
 } from "@loadline/shared";
@@ -8,6 +9,7 @@ import type {
   AvailabilityDto,
   CourseDto,
   createCourseSchema,
+  DemoResetResponseDto,
   createTaskSchema,
   listCoursesQuerySchema,
   listTasksQuerySchema,
@@ -277,5 +279,14 @@ export const api = {
   // The ranking is computed by the server engine; the web only renders it.
   today(options: RequestOptions = {}): Promise<TodayDto> {
     return request("/today", todayDtoSchema, { signal: options.signal });
+  },
+
+  // Wipes this workspace and re-seeds the example data (P3-T1). The server
+  // derives the workspace from the session cookie, never from the client.
+  resetDemo(options: RequestOptions = {}): Promise<DemoResetResponseDto> {
+    return request("/demo/reset", demoResetResponseSchema, {
+      method: "POST",
+      signal: options.signal,
+    });
   },
 };

@@ -6,6 +6,11 @@ import { createApp } from "./app.js";
 const env = loadEnv();
 
 // Composition root: the only place that reads NODE_ENV to decide cookie flags.
-const app = createApp({ secureCookies: process.env["NODE_ENV"] === "production" });
+// Demo seeding is on unless SEED_DEMO_DATA disables it (see `env.ts`), so new
+// visitors land on the example data; tests build the app without it.
+const app = createApp({
+  secureCookies: process.env["NODE_ENV"] === "production",
+  seedDemoData: env.seedDemoData,
+});
 
 app.listen(env.port);

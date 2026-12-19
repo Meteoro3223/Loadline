@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_PORT, loadEnv, parsePort } from "./env.js";
+import { DEFAULT_PORT, loadEnv, parsePort, parseSeedDemoData } from "./env.js";
 
 describe("parsePort", () => {
   it("falls back to the default when unset or blank", () => {
@@ -28,6 +28,7 @@ describe("loadEnv", () => {
     expect(loadEnv({ DATABASE_URL: databaseUrl, PORT: "3000" })).toEqual({
       port: 3000,
       databaseUrl,
+      seedDemoData: true,
     });
   });
 
@@ -35,6 +36,7 @@ describe("loadEnv", () => {
     expect(loadEnv({ DATABASE_URL: databaseUrl })).toEqual({
       port: DEFAULT_PORT,
       databaseUrl,
+      seedDemoData: true,
     });
   });
 
@@ -44,5 +46,27 @@ describe("loadEnv", () => {
 
   it("throws when DATABASE_URL is blank", () => {
     expect(() => loadEnv({ DATABASE_URL: "   " })).toThrow(/DATABASE_URL is missing/);
+  });
+});
+
+describe("parseSeedDemoData", () => {
+  it("defaults to on for the deployed demo", () => {
+    expect(parseSeedDemoData(undefined)).toBe(true);
+    expect(parseSeedDemoData("true")).toBe(true);
+    expect(parseSeedDemoData("1")).toBe(true);
+  });
+
+  it("only explicit false-like values turn it off", () => {
+    expect(parseSeedDemoData("false")).toBe(false);
+    expect(parseSeedDemoData("0")).toBe(false);
+    expect(parseSeedDemoData(" No ")).toBe(false);
+    expect(parseSeedDemoData("OFF")).toBe(false);
+  });
+
+  it("flows through loadEnv", () => {
+    const databaseUrl = "postgresql://loadline:loadline_dev@localhost:5432/loadline_dev";
+    expect(loadEnv({ DATABASE_URL: databaseUrl, SEED_DEMO_DATA: "false" }).seedDemoData).toBe(
+      false,
+    );
   });
 });

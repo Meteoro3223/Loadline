@@ -180,6 +180,16 @@ export const COPY = {
   availabilityDayInvalid: "Escribe horas y minutos válidos (números enteros, sin negativos).",
   availabilityDayMinutesRange: "Los minutos deben estar entre 0 y 59.",
   availabilityDayTooLong: "Un día no puede tener más de 24 h disponibles.",
+
+  // Demo notice and reset (P3-T1).
+  demoNotice:
+    "Demo pública: los datos son temporales y están ligados a este navegador. Si pierdes la cookie, pierdes este espacio.",
+  demoReset: "Restaurar datos de ejemplo",
+  demoResetting: "Restaurando…",
+  demoResetConfirm:
+    "¿Restaurar los datos de ejemplo? Se borrarán tus asignaturas, tareas y disponibilidad actuales de esta demo.",
+  demoResetDone: "Datos de ejemplo restaurados.",
+  demoResetError: "No se han podido restaurar los datos de ejemplo. Inténtalo de nuevo.",
 } as const;
 
 export const WEEKDAY_LABELS = {
