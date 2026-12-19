@@ -17,11 +17,13 @@ import { WorkspaceRepository } from "./repositories/workspace.repository.js";
 import { createAvailabilityRouter } from "./routes/availability.js";
 import { createCoursesRouter } from "./routes/courses.js";
 import { createTasksRouter } from "./routes/tasks.js";
+import { createTodayRouter } from "./routes/today.js";
 import { createApiRouter } from "./routes/index.js";
 import type { ProtectedRoute } from "./routes/index.js";
 import { AvailabilityService } from "./services/availability.service.js";
 import { CoursesService } from "./services/courses.service.js";
 import { TasksService } from "./services/tasks.service.js";
+import { TodayService } from "./services/today.service.js";
 import { WorkspaceSessionService } from "./services/workspace-session.service.js";
 
 export interface CreateAppOptions {
@@ -70,11 +72,14 @@ export function createApp(options: CreateAppOptions = {}): Express {
   // Matches the demo body-size limit in PLAN.md; P3-T2 makes it configurable.
   app.use(express.json({ limit: "100kb" }));
 
-  const workspaceSession = new WorkspaceSessionService(new WorkspaceRepository(prisma));
+  const workspaceRepository = new WorkspaceRepository(prisma);
+  const workspaceSession = new WorkspaceSessionService(workspaceRepository);
   const courseRepository = new CourseRepository(prisma);
   const courses = new CoursesService(courseRepository, clock);
-  const tasks = new TasksService(new TaskRepository(prisma), courseRepository, clock);
+  const taskRepository = new TaskRepository(prisma);
+  const tasks = new TasksService(taskRepository, courseRepository, clock);
   const availability = new AvailabilityService(new AvailabilityRepository(prisma));
+  const today = new TodayService(workspaceRepository, taskRepository, availability, clock);
 
   app.use(
     "/api/v1",
@@ -86,6 +91,7 @@ export function createApp(options: CreateAppOptions = {}): Express {
         { path: "/courses", router: createCoursesRouter(courses) },
         { path: "/tasks", router: createTasksRouter(tasks) },
         { path: "/availability", router: createAvailabilityRouter(availability) },
+        { path: "/today", router: createTodayRouter(today) },
         ...(options.protectedRouters ?? []),
       ],
     }),

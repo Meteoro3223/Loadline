@@ -303,7 +303,7 @@ Tamaño relativo: S, M, L. Cada fase termina con algo ejecutable. **Las fases 0 
 - [x] **P2-T3** API de asignaturas (CRUD y archivado) con validación Zod y formato de error común.
 - [x] **P2-T4** API de tareas: CRUD, filtros, orden y reglas de transición de estado (completar pone `remainingMinutes = 0` y `completedAt`).
 - [x] **P2-T5** API de disponibilidad con valores por defecto.
-- [ ] **P2-T6** `GET /today` usando el motor de `core`; tests de integración del ranking a través de la API.
+- [x] **P2-T6** `GET /today` usando el motor de `core`; tests de integración del ranking a través de la API.
 - [ ] **P2-T7** Web: estructura de la app, rutas, TanStack Query y cliente API tipado con los esquemas de `shared`.
 - [ ] **P2-T8** Web: pantallas de asignaturas y tareas (listado, formulario con validación, completar).
 - [ ] **P2-T9** Web: vista **Hoy** con el ranking y un desplegable "¿por qué?" que muestra el desglose.
