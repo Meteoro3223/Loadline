@@ -11,11 +11,14 @@ import {
 } from "./errors.js";
 import { CACHE_CONTROL_HEADER, NO_STORE_CACHE_CONTROL } from "./middleware/no-store.js";
 import { CourseRepository } from "./repositories/course.repository.js";
+import { TaskRepository } from "./repositories/task.repository.js";
 import { WorkspaceRepository } from "./repositories/workspace.repository.js";
 import { createCoursesRouter } from "./routes/courses.js";
+import { createTasksRouter } from "./routes/tasks.js";
 import { createApiRouter } from "./routes/index.js";
 import type { ProtectedRoute } from "./routes/index.js";
 import { CoursesService } from "./services/courses.service.js";
+import { TasksService } from "./services/tasks.service.js";
 import { WorkspaceSessionService } from "./services/workspace-session.service.js";
 
 export interface CreateAppOptions {
@@ -65,7 +68,9 @@ export function createApp(options: CreateAppOptions = {}): Express {
   app.use(express.json({ limit: "100kb" }));
 
   const workspaceSession = new WorkspaceSessionService(new WorkspaceRepository(prisma));
-  const courses = new CoursesService(new CourseRepository(prisma), clock);
+  const courseRepository = new CourseRepository(prisma);
+  const courses = new CoursesService(courseRepository, clock);
+  const tasks = new TasksService(new TaskRepository(prisma), courseRepository, clock);
 
   app.use(
     "/api/v1",
@@ -75,6 +80,7 @@ export function createApp(options: CreateAppOptions = {}): Express {
       // Production resources are protected by default; tests may add probes.
       protectedRouters: [
         { path: "/courses", router: createCoursesRouter(courses) },
+        { path: "/tasks", router: createTasksRouter(tasks) },
         ...(options.protectedRouters ?? []),
       ],
     }),
