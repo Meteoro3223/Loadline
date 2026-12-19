@@ -71,8 +71,6 @@ export const COPY = {
   coursesPlaceholder:
     "Aquí podrás organizar tus asignaturas para agrupar las tareas de cada materia.",
   availabilityTitle: "Disponibilidad",
-  availabilityPlaceholder:
-    "Aquí podrás ajustar cuántos minutos tienes disponibles cada día de la semana.",
 
   notFoundTitle: "Página no encontrada",
   notFoundBody: "La página que buscas no existe o se ha movido.",
@@ -158,6 +156,40 @@ export const COPY = {
   taskEstimateError: "Indica una estimación válida (horas y minutos no negativos).",
   taskRemainingError: "Indica un tiempo restante válido (horas y minutos no negativos).",
   taskFieldError: "Revisa este campo.",
+
+  // Availability screen.
+  availabilitySubtitle:
+    "Cuánto tiempo tienes cada día para tus tareas. Es la capacidad que usa el ranking de Hoy para calcular la presión de cada entrega.",
+  availabilityDefaultsNote:
+    "Si no cambias nada, se usan los valores por defecto: 3 h de lunes a viernes y 2 h el fin de semana.",
+  availabilityLoading: "Cargando tu disponibilidad…",
+  availabilityError: "No se ha podido cargar tu disponibilidad.",
+  availabilityRetry: "Reintentar",
+  availabilityHoursLabel: "Horas",
+  availabilityMinutesLabel: "Minutos",
+  availabilityDayHours: (day: string): string => `${day}, horas`,
+  availabilityDayMinutes: (day: string): string => `${day}, minutos`,
+  availabilityWeeklyTotal: "Total semanal",
+  availabilityApplyMonday: "Aplicar el lunes a los laborables",
+  availabilityResetDefaults: "Restablecer valores por defecto",
+  availabilityUndo: "Deshacer cambios",
+  availabilitySave: "Guardar",
+  availabilitySaving: "Guardando…",
+  availabilitySaved: "Disponibilidad guardada. El ranking de Hoy ya usa estos valores.",
+  availabilitySaveError: "No se ha podido guardar. Inténtalo de nuevo.",
+  availabilityDayInvalid: "Escribe horas y minutos válidos (números enteros, sin negativos).",
+  availabilityDayMinutesRange: "Los minutos deben estar entre 0 y 59.",
+  availabilityDayTooLong: "Un día no puede tener más de 24 h disponibles.",
+} as const;
+
+export const WEEKDAY_LABELS = {
+  1: "Lunes",
+  2: "Martes",
+  3: "Miércoles",
+  4: "Jueves",
+  5: "Viernes",
+  6: "Sábado",
+  7: "Domingo",
 } as const;
 
 export const TASK_TYPE_LABELS = {
