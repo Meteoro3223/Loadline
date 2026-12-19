@@ -1,0 +1,103 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { api, ApiClientError } from "./client.js";
+
+const COURSE_ID = "123e4567-e89b-12d3-a456-426614174000";
+
+function jsonResponse(status: number, body: unknown): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json" },
+  });
+}
+
+function mockFetch(response: Response): ReturnType<typeof vi.fn> {
+  const fetchMock = vi.fn(() => Promise.resolve(response));
+  vi.stubGlobal("fetch", fetchMock);
+  return fetchMock;
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe("api client", () => {
+  it("parses a course list with the shared schema and sends the session cookie", async () => {
+    const fetchMock = mockFetch(
+      jsonResponse(200, {
+        courses: [
+          { id: COURSE_ID, name: "Matemáticas", code: null, color: "#0e9594", archivedAt: null },
+        ],
+      }),
+    );
+
+    const courses = await api.listCourses();
+
+    expect(courses).toHaveLength(1);
+    expect(courses[0]?.name).toBe("Matemáticas");
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/v1/courses",
+      expect.objectContaining({ credentials: "same-origin" }),
+    );
+  });
+
+  it("builds the task filter query string, skipping undefined filters", async () => {
+    const fetchMock = mockFetch(jsonResponse(200, { tasks: [] }));
+
+    await api.listTasks({ status: "TODO", sort: "dueAt" });
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/v1/tasks?status=TODO&sort=dueAt",
+      expect.anything(),
+    );
+  });
+
+  it("throws ApiClientError with code, message and details from the error envelope", async () => {
+    mockFetch(
+      jsonResponse(400, {
+        error: { code: "VALIDATION_ERROR", message: "Invalid input", details: [{ path: "name" }] },
+      }),
+    );
+
+    const failure = await api.createCourse({ name: "" }).catch((error: unknown) => error);
+
+    expect(failure).toBeInstanceOf(ApiClientError);
+    const clientError = failure as ApiClientError;
+    expect(clientError.status).toBe(400);
+    expect(clientError.code).toBe("VALIDATION_ERROR");
+    expect(clientError.message).toBe("Invalid input");
+    expect(clientError.details).toEqual([{ path: "name" }]);
+  });
+
+  it("resolves deletes on 204 without a body", async () => {
+    mockFetch(new Response(null, { status: 204 }));
+
+    await expect(api.deleteTask(COURSE_ID)).resolves.toBeUndefined();
+  });
+
+  it("returns the degraded health payload on 503 instead of throwing", async () => {
+    mockFetch(jsonResponse(503, { status: "degraded", db: "down" }));
+
+    await expect(api.health()).resolves.toEqual({ status: "degraded", db: "down" });
+  });
+
+  it("rejects responses that do not match the shared schema", async () => {
+    mockFetch(jsonResponse(200, { courses: [{ id: "not-a-uuid" }] }));
+
+    const failure = await api.listCourses().catch((error: unknown) => error);
+
+    expect(failure).toBeInstanceOf(ApiClientError);
+    expect((failure as ApiClientError).code).toBe("INVALID_RESPONSE");
+  });
+
+  it("bootstraps the workspace session via POST /workspace/session", async () => {
+    const fetchMock = mockFetch(jsonResponse(200, { workspace: { timezone: "Europe/Madrid" } }));
+
+    const workspace = await api.getWorkspace();
+
+    expect(workspace.workspace.timezone).toBe("Europe/Madrid");
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/v1/workspace/session",
+      expect.objectContaining({ method: "POST", credentials: "same-origin" }),
+    );
+  });
+});
