@@ -1,5 +1,7 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { DEFAULT_WORKSPACE_CLEANUP } from "./config/cleanup.js";
+import type { WorkspaceCleanupConfig } from "./config/cleanup.js";
 import { DEFAULT_API_LIMITS, resolveApiLimits } from "./config/limits.js";
 import type { ApiLimits, RateLimitConfig } from "./config/limits.js";
 
@@ -39,6 +41,9 @@ export interface ApiEnv {
   // Demo abuse limits (P3-T2), resolved from the environment with the
   // defaults in `config/limits.ts`.
   limits: ApiLimits;
+  // Inactive-workspace cleanup (P3-T3), resolved from the environment with
+  // the defaults in `config/cleanup.ts`.
+  workspaceCleanup: WorkspaceCleanupConfig;
 }
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -140,6 +145,22 @@ export function parseApiLimits(env: NodeJS.ProcessEnv): ApiLimits {
   });
 }
 
+// `WORKSPACE_CLEANUP_ENABLED` is on unless explicitly disabled, mirroring
+// `SEED_DEMO_DATA`. Retention falls back to the default on invalid values so
+// a typo never turns into deleting active workspaces.
+export function parseWorkspaceCleanup(env: NodeJS.ProcessEnv): WorkspaceCleanupConfig {
+  const rawEnabled = env["WORKSPACE_CLEANUP_ENABLED"];
+  return {
+    enabled:
+      rawEnabled === undefined ||
+      !["false", "0", "no", "off"].includes(rawEnabled.trim().toLowerCase()),
+    retentionDays: parsePositiveInt(
+      env["WORKSPACE_RETENTION_DAYS"],
+      DEFAULT_WORKSPACE_CLEANUP.retentionDays,
+    ),
+  };
+}
+
 // Fail fast at startup when a required variable is missing. Takes an explicit
 // record (defaulting to `process.env`) so tests can inject values without
 // mutating the global environment. No zod yet (arrives with P2 validation).
@@ -157,5 +178,6 @@ export function loadEnv(env: NodeJS.ProcessEnv = process.env): ApiEnv {
     isProduction: env["NODE_ENV"] === "production",
     webDistPath: parseWebDistPath(env["WEB_DIST_PATH"]),
     limits: parseApiLimits(env),
+    workspaceCleanup: parseWorkspaceCleanup(env),
   };
 }

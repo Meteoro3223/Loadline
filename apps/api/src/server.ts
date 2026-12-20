@@ -1,5 +1,9 @@
 import { loadEnv } from "./env.js";
 import { createApp } from "./app.js";
+import { prisma } from "./db.js";
+import { WorkspaceRepository } from "./repositories/workspace.repository.js";
+import { WorkspaceCleanupService } from "./services/workspace-cleanup.service.js";
+import { startWorkspaceCleanupScheduler } from "./services/workspace-cleanup-scheduler.js";
 
 // Fail fast with a clear message when DATABASE_URL is missing. The repo-root
 // `.env` is already loaded by `env.ts` (or by `--env-file-if-exists` flags).
@@ -23,3 +27,14 @@ app.listen(env.port, () => {
     `Loadline API listening on port ${env.port} (${env.isProduction ? "production" : "development"})\n`,
   );
 });
+
+// Inactive-workspace cleanup (P3-T3): one pass shortly after boot (also the
+// wake-up pass when Railway resumes the sleeping instance), then daily.
+// Failures are logged inside the scheduler and never take the server down.
+if (env.workspaceCleanup.enabled) {
+  const cleanup = new WorkspaceCleanupService(
+    new WorkspaceRepository(prisma),
+    env.workspaceCleanup.retentionDays,
+  );
+  startWorkspaceCleanupScheduler({ run: () => cleanup.runOnce(new Date()) });
+}

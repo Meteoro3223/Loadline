@@ -59,4 +59,29 @@ export class WorkspaceRepository {
 
     return count > 0;
   }
+
+  // Inactive-workspace cleanup (P3-T3). Deliberately not scoped to one
+  // authenticated workspace: it is the maintenance sweep that removes
+  // abandoned demo workspaces, selected only by age of last activity.
+  // Deletes at most `limit` rows, oldest first; courses, tasks and
+  // availability go with the workspace through the schema's cascade
+  // deletes. The `lastSeenAt` condition is repeated in the delete itself so
+  // a workspace touched between selection and deletion survives.
+  async deleteInactiveBefore(cutoff: Date, limit: number): Promise<number> {
+    const stale = await this.prisma.workspace.findMany({
+      where: { lastSeenAt: { lt: cutoff } },
+      orderBy: { lastSeenAt: "asc" },
+      take: limit,
+      select: { id: true },
+    });
+    if (stale.length === 0) {
+      return 0;
+    }
+
+    const { count } = await this.prisma.workspace.deleteMany({
+      where: { id: { in: stale.map(({ id }) => id) }, lastSeenAt: { lt: cutoff } },
+    });
+
+    return count;
+  }
 }

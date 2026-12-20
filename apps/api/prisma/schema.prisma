@@ -19,6 +19,9 @@ model Workspace {
   courses      Course[]
   tasks        Task[]
   availability Availability[]
+
+  // Inactive-workspace cleanup (P3-T3) scans by age of last activity.
+  @@index([lastSeenAt])
 }
 
 model Course {
