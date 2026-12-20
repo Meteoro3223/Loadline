@@ -1,1 +1,105 @@
 @import "tailwindcss";
+
+/*
+ * C3 minimal design tokens (chosen by Bryan, 2026-12-20): white ground,
+ * deep green-ink text, one teal accent and hairline borders. The dark
+ * variant keeps the same family on a deep green-ink ground. Components
+ * reference these tokens instead of scattering hex values; the active
+ * palette is selected by [data-theme] on <html> (see lib/theme.ts and the
+ * inline script in index.html that applies it before first paint).
+ */
+:root {
+  color-scheme: light;
+
+  --ground: #ffffff;
+  --surface: #ffffff;
+  --ink: #10201d;
+  --muted: #47635d;
+  --accent: #0e9594;
+  --accent-dark: #0b6e63;
+  --on-accent: #ffffff;
+  --primary: #10201d;
+  --on-primary: #ffffff;
+  --line: #e6efec;
+  --chip-line: #d7e6e1;
+  --soft: #e0f2f1;
+  --surface-soft: #f4f8f7;
+
+  --danger: #b3261e;
+  --on-danger: #ffffff;
+  --danger-bg: #fde8e8;
+  --danger-surface: #fff7f7;
+  --danger-line: #f3c2c2;
+
+  --warn: #8a5a00;
+  --warn-bg: #fff1d6;
+  --alert-bg: #fff8e6;
+  --amber: #f59e0b;
+  --overlay: rgb(16 32 29 / 0.45);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --ground: #0d1514;
+  --surface: #16211f;
+  --ink: #e8f0ee;
+  --muted: #a7bcb6;
+  --accent: #2dd4bf;
+  --accent-dark: #5eead4;
+  --on-accent: #04222b;
+  --primary: #e8f0ee;
+  --on-primary: #0d1514;
+  --line: #24332f;
+  --chip-line: #31463f;
+  --soft: #12332f;
+  --surface-soft: #1c2a27;
+
+  --danger: #fda4a0;
+  --on-danger: #2b0f0d;
+  --danger-bg: #3a1d1b;
+  --danger-surface: #2a1715;
+  --danger-line: #6e3532;
+
+  --warn: #fcd34d;
+  --warn-bg: #3a2c10;
+  --alert-bg: #2e2410;
+  --amber: #f59e0b;
+  --overlay: rgb(0 0 0 / 0.6);
+}
+
+@theme inline {
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  --color-ground: var(--ground);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-dark: var(--accent-dark);
+  --color-on-accent: var(--on-accent);
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-line: var(--line);
+  --color-chip-line: var(--chip-line);
+  --color-soft: var(--soft);
+  --color-surface-soft: var(--surface-soft);
+
+  --color-danger: var(--danger);
+  --color-on-danger: var(--on-danger);
+  --color-danger-bg: var(--danger-bg);
+  --color-danger-surface: var(--danger-surface);
+  --color-danger-line: var(--danger-line);
+
+  --color-warn: var(--warn);
+  --color-warn-bg: var(--warn-bg);
+  --color-alert-bg: var(--alert-bg);
+  --color-amber: var(--amber);
+  --color-overlay: var(--overlay);
+}
+
+@layer base {
+  body {
+    @apply bg-ground font-sans text-ink antialiased;
+  }
+}

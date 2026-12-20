@@ -71,10 +71,10 @@ export function CourseForm({
   return (
     <form
       onSubmit={(event) => void handleSubmit(event)}
-      className="mb-5 rounded-2xl border border-slate-200 bg-white p-5 shadow"
+      className="mb-5 rounded-xl border border-line bg-surface p-5"
       aria-label={course === null ? COPY.courseFormCreateTitle : COPY.courseFormEditTitle}
     >
-      <h2 className="mb-4 text-lg font-semibold text-[#0a2a5e]">
+      <h2 className="mb-4 text-lg font-bold tracking-tight text-ink">
         {course === null ? COPY.courseFormCreateTitle : COPY.courseFormEditTitle}
       </h2>
       <div className="grid gap-4 sm:grid-cols-[1fr_10rem_7rem]">
@@ -101,7 +101,7 @@ export function CourseForm({
           <input
             id="course-color"
             type="color"
-            className="h-10 w-full cursor-pointer rounded-lg border border-slate-300 bg-white p-1"
+            className="h-10 w-full cursor-pointer rounded-lg border border-chip-line bg-surface p-1 focus:border-accent focus:outline-2 focus:outline-offset-0 focus:outline-accent"
             value={color}
             onChange={(event) => setColor(event.target.value)}
             {...fieldErrorProps("course-color", errors.color)}
@@ -109,7 +109,7 @@ export function CourseForm({
         </Field>
       </div>
       {serverError !== null && (
-        <p role="alert" className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-900">
+        <p role="alert" className="mt-4 rounded-lg bg-danger-surface px-3 py-2 text-sm text-danger">
           {serverError}
         </p>
       )}

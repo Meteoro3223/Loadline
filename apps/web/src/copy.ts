@@ -9,6 +9,11 @@ export const COPY = {
   navCourses: "Asignaturas",
   navAvailability: "Disponibilidad",
 
+  dialogCancel: "Cancelar",
+  themeToDark: "Cambiar a modo oscuro",
+  themeToLight: "Cambiar a modo claro",
+  dialogIrreversible: "Esta acción no se puede deshacer.",
+
   workspaceLoading: "Preparando tu espacio de trabajo…",
   workspaceError: "No se ha podido preparar tu espacio de trabajo.",
   workspaceRetry: "Reintentar",
@@ -101,8 +106,8 @@ export const COPY = {
   courseArchive: "Archivar",
   courseUnarchive: "Desarchivar",
   courseDelete: "Eliminar",
-  courseDeleteConfirm: (name: string): string =>
-    `¿Eliminar la asignatura «${name}»? Sus tareas quedarán sin asignatura.`,
+  courseDeleteTitle: (name: string): string => `¿Eliminar la asignatura «${name}»?`,
+  courseDeleteBody: "Sus tareas quedarán sin asignatura. Esta acción no se puede deshacer.",
   courseFormCreateTitle: "Nueva asignatura",
   courseFormEditTitle: "Editar asignatura",
   courseNameLabel: "Nombre",
@@ -136,7 +141,7 @@ export const COPY = {
   taskReopen: "Reabrir",
   taskEdit: "Editar",
   taskDelete: "Eliminar",
-  taskDeleteConfirm: (title: string): string => `¿Eliminar la tarea «${title}»?`,
+  taskDeleteTitle: (title: string): string => `¿Eliminar la tarea «${title}»?`,
   taskFormCreateTitle: "Nueva tarea",
   taskFormEditTitle: "Editar tarea",
   taskTitleLabel: "Título",
@@ -193,8 +198,9 @@ export const COPY = {
     "Demo pública: los datos son temporales y están ligados a este navegador. Si pierdes la cookie, pierdes este espacio, y los espacios sin uso durante 30 días se borran automáticamente.",
   demoReset: "Restaurar datos de ejemplo",
   demoResetting: "Restaurando…",
-  demoResetConfirm:
-    "¿Restaurar los datos de ejemplo? Se borrarán tus asignaturas, tareas y disponibilidad actuales de esta demo.",
+  demoResetTitle: "¿Restaurar los datos de ejemplo?",
+  demoResetBody:
+    "Se borrarán tus asignaturas, tareas y disponibilidad actuales de esta demo. Esta acción no se puede deshacer.",
   demoResetDone: "Datos de ejemplo restaurados.",
   demoResetError: "No se han podido restaurar los datos de ejemplo. Inténtalo de nuevo.",
 } as const;

@@ -102,9 +102,9 @@ function AvailabilityEditor({ loaded }: { loaded: AvailabilityDto }): React.JSX.
 
   return (
     <form onSubmit={(event) => void handleSubmit(event)} noValidate>
-      <p className="mb-4 text-sm text-slate-600">{COPY.availabilityDefaultsNote}</p>
+      <p className="mb-4 text-sm text-muted">{COPY.availabilityDefaultsNote}</p>
 
-      <ul className="divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white">
+      <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
         {form.map((day) => {
           const errorCode = errors[day.weekday];
           const error = errorCode === undefined ? undefined : DAY_ERROR_COPY[errorCode];
@@ -113,8 +113,8 @@ function AvailabilityEditor({ loaded }: { loaded: AvailabilityDto }): React.JSX.
           return (
             <li key={day.weekday} className="px-4 py-3">
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                <span className="w-24 text-sm font-medium text-slate-800">{dayName}</span>
-                <label className="flex items-center gap-2 text-sm text-slate-600">
+                <span className="w-24 text-sm font-medium text-ink">{dayName}</span>
+                <label className="flex items-center gap-2 text-sm text-muted">
                   <input
                     type="number"
                     inputMode="numeric"
@@ -129,7 +129,7 @@ function AvailabilityEditor({ loaded }: { loaded: AvailabilityDto }): React.JSX.
                   />
                   {COPY.availabilityHoursLabel}
                 </label>
-                <label className="flex items-center gap-2 text-sm text-slate-600">
+                <label className="flex items-center gap-2 text-sm text-muted">
                   <input
                     type="number"
                     inputMode="numeric"
@@ -146,7 +146,7 @@ function AvailabilityEditor({ loaded }: { loaded: AvailabilityDto }): React.JSX.
                 </label>
               </div>
               {error !== undefined && (
-                <p id={errorId} role="alert" className="mt-1 text-sm text-red-700">
+                <p id={errorId} role="alert" className="mt-1 text-sm text-danger">
                   {error}
                 </p>
               )}
@@ -155,7 +155,7 @@ function AvailabilityEditor({ loaded }: { loaded: AvailabilityDto }): React.JSX.
         })}
       </ul>
 
-      <p aria-live="polite" className="mt-4 text-sm text-slate-700">
+      <p aria-live="polite" className="mt-4 text-sm text-ink">
         <span className="font-medium">{COPY.availabilityWeeklyTotal}: </span>
         {weeklyTotal === null ? "—" : formatDuration(weeklyTotal)}
       </p>
@@ -194,12 +194,12 @@ function AvailabilityEditor({ loaded }: { loaded: AvailabilityDto }): React.JSX.
           {isSaving ? COPY.availabilitySaving : COPY.availabilitySave}
         </button>
         {saved && !dirty && (
-          <p role="status" className="rounded-lg bg-green-100 px-3 py-2 text-sm text-green-900">
+          <p role="status" className="rounded-lg bg-soft px-3 py-2 text-sm text-accent-dark">
             {COPY.availabilitySaved}
           </p>
         )}
         {saveError && (
-          <p role="alert" className="rounded-lg bg-red-100 px-3 py-2 text-sm text-red-900">
+          <p role="alert" className="rounded-lg bg-danger-bg px-3 py-2 text-sm text-danger">
             {COPY.availabilitySaveError}
           </p>
         )}

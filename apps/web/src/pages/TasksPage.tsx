@@ -10,6 +10,7 @@ import {
   useUpdateTask,
   useWorkspace,
 } from "../api/hooks.js";
+import { useConfirm } from "../components/ConfirmDialog.js";
 import { TaskForm } from "../components/TaskForm.js";
 import {
   dangerButtonClass,
@@ -43,6 +44,7 @@ export function TasksPage(): React.JSX.Element {
   const updateTask = useUpdateTask();
   const completeTask = useCompleteTask();
   const deleteTask = useDeleteTask();
+  const confirm = useConfirm();
   const isMutating =
     createTask.isPending || updateTask.isPending || completeTask.isPending || deleteTask.isPending;
 
@@ -134,7 +136,7 @@ export function TasksPage(): React.JSX.Element {
       )}
 
       {actionError !== null && (
-        <p role="alert" className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-900">
+        <p role="alert" className="mb-4 rounded-lg bg-danger-surface px-3 py-2 text-sm text-danger">
           {actionError}
         </p>
       )}
@@ -147,8 +149,8 @@ export function TasksPage(): React.JSX.Element {
         onRetry={() => void tasks.refetch()}
       >
         {list.length === 0 ? (
-          <div className="rounded-2xl bg-white p-6 text-center shadow">
-            <p className="text-sm text-slate-600">{COPY.tasksEmpty}</p>
+          <div className="rounded-xl border border-line bg-surface p-6 text-center">
+            <p className="text-sm text-muted">{COPY.tasksEmpty}</p>
             {!hasFilters && (
               <button
                 type="button"
@@ -167,28 +169,28 @@ export function TasksPage(): React.JSX.Element {
               return (
                 <li
                   key={task.id}
-                  className="rounded-2xl bg-white p-4 shadow"
+                  className="rounded-xl border border-line bg-surface p-4"
                   style={
                     course === undefined ? undefined : { borderLeft: `6px solid ${course.color}` }
                   }
                 >
                   <div className="flex flex-wrap items-center gap-2">
                     <h2
-                      className={`font-semibold text-[#0a2a5e] ${done ? "line-through opacity-60" : ""}`}
+                      className={`font-semibold text-ink ${done ? "line-through opacity-60" : ""}`}
                     >
                       {task.title}
                     </h2>
-                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">
+                    <span className="rounded-full bg-surface-soft px-2 py-0.5 text-xs font-medium text-muted">
                       {TASK_STATUS_LABELS[task.status]}
                     </span>
-                    <span className="rounded-full bg-teal-50 px-2 py-0.5 text-xs font-medium text-teal-900">
+                    <span className="rounded-full bg-soft px-2 py-0.5 text-xs font-medium text-accent-dark">
                       {TASK_TYPE_LABELS[task.type]}
                     </span>
-                    <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-900">
+                    <span className="rounded-full bg-alert-bg px-2 py-0.5 text-xs font-medium text-warn">
                       {TASK_IMPORTANCE_LABELS[task.importance]}
                     </span>
                   </div>
-                  <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-600">
+                  <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
                     {course !== undefined ? (
                       <span className="inline-flex items-center gap-1.5">
                         <span
@@ -209,7 +211,7 @@ export function TasksPage(): React.JSX.Element {
                     </span>
                   </p>
                   {task.description !== null && task.description !== "" && (
-                    <p className="mt-2 text-sm text-slate-600">{task.description}</p>
+                    <p className="mt-2 text-sm text-muted">{task.description}</p>
                   )}
                   <div className="mt-3 flex flex-wrap gap-2">
                     {done ? (
@@ -248,9 +250,16 @@ export function TasksPage(): React.JSX.Element {
                       className={dangerButtonClass}
                       disabled={isMutating}
                       onClick={() => {
-                        if (window.confirm(COPY.taskDeleteConfirm(task.title))) {
-                          void runAction(() => deleteTask.mutateAsync(task.id));
-                        }
+                        void (async () => {
+                          const confirmed = await confirm({
+                            title: COPY.taskDeleteTitle(task.title),
+                            body: COPY.dialogIrreversible,
+                            confirmLabel: COPY.taskDelete,
+                          });
+                          if (confirmed) {
+                            await runAction(() => deleteTask.mutateAsync(task.id));
+                          }
+                        })();
                       }}
                     >
                       {COPY.taskDelete}

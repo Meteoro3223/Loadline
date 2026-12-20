@@ -3,9 +3,25 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0a2a5e" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0d1514" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>Loadline</title>
+    <script>
+      // Apply the saved/system theme before first paint (no flash).
+      // Mirrors resolveTheme in src/lib/theme.ts, same storage key.
+      try {
+        var stored = localStorage.getItem("loadline-theme");
+        document.documentElement.dataset.theme =
+          stored === "light" || stored === "dark"
+            ? stored
+            : matchMedia("(prefers-color-scheme: dark)").matches
+              ? "dark"
+              : "light";
+      } catch (e) {
+        document.documentElement.dataset.theme = "light";
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

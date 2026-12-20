@@ -7,7 +7,7 @@ export function NotFoundPage(): React.JSX.Element {
     <PlaceholderPage title={COPY.notFoundTitle} body={COPY.notFoundBody}>
       <Link
         to="/"
-        className="mt-4 inline-block rounded-lg bg-[#0a2a5e] px-4 py-2 text-sm font-medium text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0e9594]"
+        className="mt-4 inline-block rounded-full bg-primary px-4 py-2 text-sm font-semibold text-on-primary hover:bg-accent-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >
         {COPY.notFoundBack}
       </Link>
