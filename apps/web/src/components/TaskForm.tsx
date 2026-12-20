@@ -75,10 +75,10 @@ export function TaskForm({
   return (
     <form
       onSubmit={(event) => void handleSubmit(event)}
-      className="mb-5 rounded-2xl border border-slate-200 bg-white p-5 shadow"
+      className="mb-5 rounded-xl border border-line bg-white p-5"
       aria-label={task === null ? COPY.taskFormCreateTitle : COPY.taskFormEditTitle}
     >
-      <h2 className="mb-4 text-lg font-semibold text-[#0a2a5e]">
+      <h2 className="mb-4 text-lg font-bold tracking-tight text-ink">
         {task === null ? COPY.taskFormCreateTitle : COPY.taskFormEditTitle}
       </h2>
       <div className="grid gap-4 sm:grid-cols-2">
@@ -160,9 +160,7 @@ export function TaskForm({
           </select>
         </Field>
         <fieldset>
-          <legend className="mb-1 text-sm font-medium text-slate-700">
-            {COPY.taskEstimateLabel}
-          </legend>
+          <legend className="mb-1 text-sm font-medium text-ink">{COPY.taskEstimateLabel}</legend>
           <div className="flex gap-2">
             <div className="flex-1">
               <label htmlFor="task-estimate-hours" className="sr-only">
@@ -179,7 +177,7 @@ export function TaskForm({
                 {...fieldErrorProps("task-estimate-hours", errors.estimateHours)}
               />
             </div>
-            <span aria-hidden="true" className="self-center text-sm text-slate-500">
+            <span aria-hidden="true" className="self-center text-sm text-muted">
               h
             </span>
             <div className="flex-1">
@@ -196,12 +194,12 @@ export function TaskForm({
                 onChange={(event) => update("estimateMinutes", event.target.value)}
               />
             </div>
-            <span aria-hidden="true" className="self-center text-sm text-slate-500">
+            <span aria-hidden="true" className="self-center text-sm text-muted">
               min
             </span>
           </div>
           {errors.estimateHours !== undefined && (
-            <p id="task-estimate-hours-error" role="alert" className="mt-1 text-sm text-red-700">
+            <p id="task-estimate-hours-error" role="alert" className="mt-1 text-sm text-danger">
               {errors.estimateHours}
             </p>
           )}
@@ -209,7 +207,7 @@ export function TaskForm({
         {mode === "edit" && (
           <>
             <fieldset>
-              <legend className="mb-1 text-sm font-medium text-slate-700">
+              <legend className="mb-1 text-sm font-medium text-ink">
                 {COPY.taskRemainingFormLabel}
               </legend>
               <div className="flex gap-2">
@@ -228,7 +226,7 @@ export function TaskForm({
                     {...fieldErrorProps("task-remaining-hours", errors.remainingHours)}
                   />
                 </div>
-                <span aria-hidden="true" className="self-center text-sm text-slate-500">
+                <span aria-hidden="true" className="self-center text-sm text-muted">
                   h
                 </span>
                 <div className="flex-1">
@@ -245,7 +243,7 @@ export function TaskForm({
                     onChange={(event) => update("remainingMinutes", event.target.value)}
                   />
                 </div>
-                <span aria-hidden="true" className="self-center text-sm text-slate-500">
+                <span aria-hidden="true" className="self-center text-sm text-muted">
                   min
                 </span>
               </div>
@@ -253,7 +251,7 @@ export function TaskForm({
                 <p
                   id="task-remaining-hours-error"
                   role="alert"
-                  className="mt-1 text-sm text-red-700"
+                  className="mt-1 text-sm text-danger"
                 >
                   {errors.remainingHours}
                 </p>
@@ -277,7 +275,7 @@ export function TaskForm({
         )}
       </div>
       {serverError !== null && (
-        <p role="alert" className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-900">
+        <p role="alert" className="mt-4 rounded-lg bg-danger-surface px-3 py-2 text-sm text-danger">
           {serverError}
         </p>
       )}

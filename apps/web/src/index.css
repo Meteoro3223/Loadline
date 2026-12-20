@@ -1,1 +1,35 @@
 @import "tailwindcss";
+
+/*
+ * C3 minimal design tokens (chosen by Bryan, 2026-12-20): white ground,
+ * deep green-ink text, one teal accent and hairline borders. Components
+ * reference these tokens instead of scattering hex values.
+ */
+@theme {
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  --color-ink: #10201d;
+  --color-muted: #47635d;
+  --color-accent: #0e9594;
+  --color-accent-dark: #0b6e63;
+  --color-line: #e6efec;
+  --color-chip-line: #d7e6e1;
+  --color-soft: #e0f2f1;
+  --color-surface-soft: #f4f8f7;
+
+  --color-danger: #b3261e;
+  --color-danger-bg: #fde8e8;
+  --color-danger-surface: #fff7f7;
+  --color-danger-line: #f3c2c2;
+
+  --color-warn: #8a5a00;
+  --color-warn-bg: #fff1d6;
+  --color-alert-bg: #fff8e6;
+  --color-amber: #f59e0b;
+}
+
+@layer base {
+  body {
+    @apply bg-white font-sans text-ink antialiased;
+  }
+}

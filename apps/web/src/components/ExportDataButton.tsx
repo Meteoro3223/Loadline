@@ -42,10 +42,10 @@ export function ExportDataButton(): React.JSX.Element {
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-medium text-slate-700">{COPY.exportTitle}</p>
-        <p className="mt-0.5 text-xs text-slate-500">{COPY.exportBody}</p>
+        <p className="text-sm font-medium text-ink">{COPY.exportTitle}</p>
+        <p className="mt-0.5 text-xs text-muted">{COPY.exportBody}</p>
         {hasError ? (
-          <p role="alert" className="mt-1 text-xs font-medium text-red-800">
+          <p role="alert" className="mt-1 text-xs font-medium text-danger">
             {COPY.exportError}
           </p>
         ) : null}
@@ -55,7 +55,7 @@ export function ExportDataButton(): React.JSX.Element {
         disabled={isPending}
         aria-busy={isPending}
         onClick={() => void handleExport()}
-        className="shrink-0 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:border-[#0e9594] hover:text-[#0a2a5e] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0e9594] disabled:cursor-wait disabled:opacity-60"
+        className="shrink-0 rounded-full border border-chip-line bg-white px-3 py-2 text-sm font-medium text-ink hover:border-accent hover:text-accent-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-wait disabled:opacity-60"
       >
         {isPending ? COPY.exportPending : COPY.exportAction}
       </button>

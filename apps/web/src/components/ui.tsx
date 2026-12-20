@@ -4,16 +4,16 @@ import { COPY } from "../copy.js";
 // fields with Spanish error text, and loading/error/empty states.
 
 export const primaryButtonClass =
-  "rounded-lg bg-[#0a2a5e] px-4 py-2 text-sm font-medium text-white hover:bg-[#0d3575] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0e9594]";
+  "rounded-full bg-ink px-4 py-2 text-sm font-semibold text-white hover:bg-accent-dark disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 export const secondaryButtonClass =
-  "rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:border-[#0e9594] hover:text-[#0a2a5e] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0e9594]";
+  "rounded-full border border-chip-line bg-white px-3.5 py-1.5 text-sm font-medium text-ink hover:border-accent hover:text-accent-dark disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 export const dangerButtonClass =
-  "rounded-lg border border-red-200 bg-white px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-500";
+  "rounded-full border border-danger-line bg-white px-3.5 py-1.5 text-sm font-medium text-danger hover:bg-danger-bg disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger";
 
 export const inputClass =
-  "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#0e9594] focus:outline-2 focus:outline-offset-0 focus:outline-[#0e9594]";
+  "w-full rounded-lg border border-chip-line bg-white px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-2 focus:outline-offset-0 focus:outline-accent";
 
 interface FieldProps {
   id: string;
@@ -25,12 +25,12 @@ interface FieldProps {
 export function Field({ id, label, error, children }: FieldProps): React.JSX.Element {
   return (
     <div>
-      <label htmlFor={id} className="mb-1 block text-sm font-medium text-slate-700">
+      <label htmlFor={id} className="mb-1 block text-sm font-medium text-ink">
         {label}
       </label>
       {children}
       {error !== undefined && (
-        <p id={`${id}-error`} role="alert" className="mt-1 text-sm text-red-700">
+        <p id={`${id}-error`} role="alert" className="mt-1 text-sm text-danger">
           {error}
         </p>
       )}
@@ -68,15 +68,15 @@ export function QueryState({
 }: QueryStateProps): React.JSX.Element {
   if (isPending) {
     return (
-      <p aria-live="polite" className="text-sm text-slate-600">
+      <p aria-live="polite" className="text-sm text-muted">
         {loadingText}
       </p>
     );
   }
   if (isError) {
     return (
-      <div className="rounded-xl border border-red-200 bg-red-50 p-4">
-        <p role="alert" className="text-sm font-medium text-red-900">
+      <div className="rounded-xl border border-danger-line bg-danger-surface p-4">
+        <p role="alert" className="text-sm font-medium text-danger">
           {errorText}
         </p>
         <button type="button" onClick={onRetry} className={`${secondaryButtonClass} mt-3`}>
@@ -100,8 +100,10 @@ export function PageHeader({
   return (
     <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
       <div>
-        <h1 className="text-2xl font-bold text-[#0a2a5e]">{title}</h1>
-        <p className="mt-1 text-sm text-slate-600">{subtitle}</p>
+        <h1 className="text-[34px] leading-tight font-extrabold tracking-tight text-ink">
+          {title}
+        </h1>
+        <p className="mt-1 text-sm text-muted">{subtitle}</p>
       </div>
       {action}
     </div>

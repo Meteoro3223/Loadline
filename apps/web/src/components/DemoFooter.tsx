@@ -15,23 +15,23 @@ export function DemoFooter(): React.JSX.Element {
   };
 
   return (
-    <footer className="border-t border-slate-200 bg-white">
+    <footer className="border-t border-line bg-white">
       <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-6">
-        <p className="min-w-0 flex-1 text-xs text-slate-500">{COPY.demoNotice}</p>
+        <p className="min-w-0 flex-1 text-xs text-muted">{COPY.demoNotice}</p>
         <button
           type="button"
           onClick={handleReset}
           disabled={resetDemo.isPending}
-          className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 hover:text-[#0a2a5e] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0e9594] disabled:cursor-not-allowed disabled:opacity-60"
+          className="rounded-full border border-chip-line bg-white px-3.5 py-1.5 text-xs font-medium text-ink hover:border-accent hover:text-accent-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60"
         >
           {resetDemo.isPending ? COPY.demoResetting : COPY.demoReset}
         </button>
         <p aria-live="polite" className="w-full text-xs">
           {resetDemo.isSuccess ? (
-            <span className="font-medium text-teal-800">{COPY.demoResetDone}</span>
+            <span className="font-medium text-accent-dark">{COPY.demoResetDone}</span>
           ) : null}
           {resetDemo.isError ? (
-            <span className="font-medium text-red-900">{COPY.demoResetError}</span>
+            <span className="font-medium text-danger">{COPY.demoResetError}</span>
           ) : null}
         </p>
       </div>

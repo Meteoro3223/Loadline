@@ -11,9 +11,9 @@ export function PlaceholderPage({
   children,
 }: PlaceholderPageProps): React.JSX.Element {
   return (
-    <section className="rounded-2xl bg-white p-6 shadow">
-      <h1 className="text-2xl font-bold text-[#0a2a5e]">{title}</h1>
-      <p className="mt-2 max-w-prose text-sm text-slate-600">{body}</p>
+    <section className="rounded-xl border border-line bg-white p-6">
+      <h1 className="text-[34px] leading-tight font-extrabold tracking-tight text-ink">{title}</h1>
+      <p className="mt-2 max-w-prose text-sm text-muted">{body}</p>
       {children}
     </section>
   );
