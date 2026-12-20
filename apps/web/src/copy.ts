@@ -190,7 +190,7 @@ export const COPY = {
   exportError: "No se ha podido descargar tu copia. Inténtalo de nuevo.",
   // Demo notice and reset (P3-T1).
   demoNotice:
-    "Demo pública: los datos son temporales y están ligados a este navegador. Si pierdes la cookie, pierdes este espacio.",
+    "Demo pública: los datos son temporales y están ligados a este navegador. Si pierdes la cookie, pierdes este espacio, y los espacios sin uso durante 30 días se borran automáticamente.",
   demoReset: "Restaurar datos de ejemplo",
   demoResetting: "Restaurando…",
   demoResetConfirm:

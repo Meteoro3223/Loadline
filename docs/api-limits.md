@@ -53,3 +53,16 @@ spoofed header cannot mint fresh allowances.
 
 Set `RATE_LIMIT_ENABLED=false` to disable rate limiting (private
 deployments); quotas and the body cap stay in force.
+
+## Inactive-workspace cleanup
+
+Every visitor mints an anonymous workspace and most never return, so
+workspaces with no activity for `WORKSPACE_RETENTION_DAYS` (default 30,
+matching the sliding session cookie lifetime) are deleted together with
+their courses, tasks and availability. Activity is `Workspace.lastSeenAt`,
+touched at most once per hour on authenticated requests, so anyone still
+using the app is never deleted. The sweep runs shortly after boot — also
+the wake-up pass when Railway resumes the sleeping instance — and then
+daily, at most 200 workspaces per pass, oldest first. Failures are logged
+and never take the server down. Set `WORKSPACE_CLEANUP_ENABLED=false` to
+disable it (private deployments).

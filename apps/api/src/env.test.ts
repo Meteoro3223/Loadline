@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { DEFAULT_WORKSPACE_CLEANUP } from "./config/cleanup.js";
 import { DEFAULT_API_LIMITS } from "./config/limits.js";
 import {
   DEFAULT_PORT,
@@ -10,6 +11,7 @@ import {
   parseRateLimitEnabled,
   parseSeedDemoData,
   parseTrustProxy,
+  parseWorkspaceCleanup,
   parseWebDistPath,
 } from "./env.js";
 
@@ -44,6 +46,7 @@ describe("loadEnv", () => {
       isProduction: false,
       webDistPath: defaultWebDistPath(),
       limits: DEFAULT_API_LIMITS,
+      workspaceCleanup: DEFAULT_WORKSPACE_CLEANUP,
     });
   });
 
@@ -55,6 +58,7 @@ describe("loadEnv", () => {
       isProduction: false,
       webDistPath: defaultWebDistPath(),
       limits: DEFAULT_API_LIMITS,
+      workspaceCleanup: DEFAULT_WORKSPACE_CLEANUP,
     });
   });
 
@@ -165,5 +169,22 @@ describe("demo limits from the environment (P3-T2)", () => {
     expect(parseRateLimitEnabled(undefined)).toBe(true);
     expect(parseRateLimitEnabled("off")).toBe(false);
     expect(parseApiLimits({ RATE_LIMIT_ENABLED: "false" }).rateLimit).toBe(false);
+  });
+});
+
+describe("workspace cleanup from the environment (P3-T3)", () => {
+  it("defaults to enabled with 30 days of retention", () => {
+    expect(parseWorkspaceCleanup({})).toEqual({ enabled: true, retentionDays: 30 });
+  });
+
+  it("reads overrides and can be disabled explicitly", () => {
+    expect(
+      parseWorkspaceCleanup({ WORKSPACE_CLEANUP_ENABLED: "off", WORKSPACE_RETENTION_DAYS: "90" }),
+    ).toEqual({ enabled: false, retentionDays: 90 });
+  });
+
+  it("keeps the default retention for invalid values", () => {
+    expect(parseWorkspaceCleanup({ WORKSPACE_RETENTION_DAYS: "0" }).retentionDays).toBe(30);
+    expect(parseWorkspaceCleanup({ WORKSPACE_RETENTION_DAYS: "soon" }).retentionDays).toBe(30);
   });
 });
