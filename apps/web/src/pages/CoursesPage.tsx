@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { CourseDto } from "@loadline/shared";
 import type { CreateCourseRequest, UpdateCourseRequest } from "../api/client.js";
 import { useCourses, useCreateCourse, useDeleteCourse, useUpdateCourse } from "../api/hooks.js";
+import { useConfirm } from "../components/ConfirmDialog.js";
 import { CourseForm } from "../components/CourseForm.js";
 import {
   dangerButtonClass,
@@ -23,6 +24,7 @@ export function CoursesPage(): React.JSX.Element {
   const createCourse = useCreateCourse();
   const updateCourse = useUpdateCourse();
   const deleteCourse = useDeleteCourse();
+  const confirm = useConfirm();
   const isMutating = createCourse.isPending || updateCourse.isPending || deleteCourse.isPending;
 
   async function handleSubmit(input: CreateCourseRequest | UpdateCourseRequest): Promise<void> {
@@ -91,7 +93,7 @@ export function CoursesPage(): React.JSX.Element {
         onRetry={() => void courses.refetch()}
       >
         {list.length === 0 ? (
-          <div className="rounded-xl border border-line bg-white p-6 text-center">
+          <div className="rounded-xl border border-line bg-surface p-6 text-center">
             <p className="text-sm text-muted">
               {showArchived ? COPY.coursesEmptyArchived : COPY.coursesEmpty}
             </p>
@@ -110,7 +112,7 @@ export function CoursesPage(): React.JSX.Element {
             {list.map((course) => (
               <li
                 key={course.id}
-                className="rounded-xl border border-line bg-white p-4"
+                className="rounded-xl border border-line bg-surface p-4"
                 style={{ borderLeft: `6px solid ${course.color}` }}
               >
                 <div className="flex flex-wrap items-center gap-2">
@@ -160,9 +162,16 @@ export function CoursesPage(): React.JSX.Element {
                     className={dangerButtonClass}
                     disabled={isMutating}
                     onClick={() => {
-                      if (window.confirm(COPY.courseDeleteConfirm(course.name))) {
-                        void runAction(() => deleteCourse.mutateAsync(course.id));
-                      }
+                      void (async () => {
+                        const confirmed = await confirm({
+                          title: COPY.courseDeleteTitle(course.name),
+                          body: COPY.courseDeleteBody,
+                          confirmLabel: COPY.courseDelete,
+                        });
+                        if (confirmed) {
+                          await runAction(() => deleteCourse.mutateAsync(course.id));
+                        }
+                      })();
                     }}
                   >
                     {COPY.courseDelete}

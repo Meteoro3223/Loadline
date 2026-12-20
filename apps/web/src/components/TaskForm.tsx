@@ -75,7 +75,7 @@ export function TaskForm({
   return (
     <form
       onSubmit={(event) => void handleSubmit(event)}
-      className="mb-5 rounded-xl border border-line bg-white p-5"
+      className="mb-5 rounded-xl border border-line bg-surface p-5"
       aria-label={task === null ? COPY.taskFormCreateTitle : COPY.taskFormEditTitle}
     >
       <h2 className="mb-4 text-lg font-bold tracking-tight text-ink">

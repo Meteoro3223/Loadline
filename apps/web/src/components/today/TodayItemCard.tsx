@@ -38,7 +38,7 @@ export function TodayItemCard({ item, course, timezone }: TodayItemCardProps): R
   const { task } = item;
 
   return (
-    <li className="rounded-xl border border-line bg-white p-4 sm:p-5">
+    <li className="rounded-xl border border-line bg-surface p-4 sm:p-5">
       <div className="flex items-start gap-3 sm:gap-4">
         <span
           aria-label={`Posición ${item.rank}`}
@@ -101,7 +101,7 @@ export function TodayItemCard({ item, course, timezone }: TodayItemCardProps): R
               {item.reasons.map((reason) => (
                 <li
                   key={reason}
-                  className="rounded-full border border-chip-line bg-white px-2.5 py-1 text-xs text-muted"
+                  className="rounded-full border border-chip-line bg-surface px-2.5 py-1 text-xs text-muted"
                 >
                   {reasonLabel(reason)}
                 </li>
@@ -114,7 +114,7 @@ export function TodayItemCard({ item, course, timezone }: TodayItemCardProps): R
               type="button"
               onClick={() => complete.mutate(task.id)}
               disabled={complete.isPending}
-              className="rounded-full bg-ink px-4 py-2 text-sm font-semibold text-white hover:bg-accent-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60"
+              className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-on-primary hover:bg-accent-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60"
             >
               {complete.isPending ? COPY.todayCompleting : COPY.todayComplete}
             </button>

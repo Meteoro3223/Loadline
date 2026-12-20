@@ -71,7 +71,7 @@ export function CourseForm({
   return (
     <form
       onSubmit={(event) => void handleSubmit(event)}
-      className="mb-5 rounded-xl border border-line bg-white p-5"
+      className="mb-5 rounded-xl border border-line bg-surface p-5"
       aria-label={course === null ? COPY.courseFormCreateTitle : COPY.courseFormEditTitle}
     >
       <h2 className="mb-4 text-lg font-bold tracking-tight text-ink">
@@ -101,7 +101,7 @@ export function CourseForm({
           <input
             id="course-color"
             type="color"
-            className="h-10 w-full cursor-pointer rounded-lg border border-chip-line bg-white p-1 focus:border-accent focus:outline-2 focus:outline-offset-0 focus:outline-accent"
+            className="h-10 w-full cursor-pointer rounded-lg border border-chip-line bg-surface p-1 focus:border-accent focus:outline-2 focus:outline-offset-0 focus:outline-accent"
             value={color}
             onChange={(event) => setColor(event.target.value)}
             {...fieldErrorProps("course-color", errors.color)}

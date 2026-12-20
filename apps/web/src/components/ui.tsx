@@ -4,16 +4,16 @@ import { COPY } from "../copy.js";
 // fields with Spanish error text, and loading/error/empty states.
 
 export const primaryButtonClass =
-  "rounded-full bg-ink px-4 py-2 text-sm font-semibold text-white hover:bg-accent-dark disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+  "rounded-full bg-primary px-4 py-2 text-sm font-semibold text-on-primary hover:bg-accent-dark disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 export const secondaryButtonClass =
-  "rounded-full border border-chip-line bg-white px-3.5 py-1.5 text-sm font-medium text-ink hover:border-accent hover:text-accent-dark disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+  "rounded-full border border-chip-line bg-surface px-3.5 py-1.5 text-sm font-medium text-ink hover:border-accent hover:text-accent-dark disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 export const dangerButtonClass =
-  "rounded-full border border-danger-line bg-white px-3.5 py-1.5 text-sm font-medium text-danger hover:bg-danger-bg disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger";
+  "rounded-full border border-danger-line bg-surface px-3.5 py-1.5 text-sm font-medium text-danger hover:bg-danger-bg disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger";
 
 export const inputClass =
-  "w-full rounded-lg border border-chip-line bg-white px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-2 focus:outline-offset-0 focus:outline-accent";
+  "w-full rounded-lg border border-chip-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-2 focus:outline-offset-0 focus:outline-accent";
 
 interface FieldProps {
   id: string;

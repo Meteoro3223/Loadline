@@ -10,6 +10,7 @@ import {
   useUpdateTask,
   useWorkspace,
 } from "../api/hooks.js";
+import { useConfirm } from "../components/ConfirmDialog.js";
 import { TaskForm } from "../components/TaskForm.js";
 import {
   dangerButtonClass,
@@ -43,6 +44,7 @@ export function TasksPage(): React.JSX.Element {
   const updateTask = useUpdateTask();
   const completeTask = useCompleteTask();
   const deleteTask = useDeleteTask();
+  const confirm = useConfirm();
   const isMutating =
     createTask.isPending || updateTask.isPending || completeTask.isPending || deleteTask.isPending;
 
@@ -147,7 +149,7 @@ export function TasksPage(): React.JSX.Element {
         onRetry={() => void tasks.refetch()}
       >
         {list.length === 0 ? (
-          <div className="rounded-xl border border-line bg-white p-6 text-center">
+          <div className="rounded-xl border border-line bg-surface p-6 text-center">
             <p className="text-sm text-muted">{COPY.tasksEmpty}</p>
             {!hasFilters && (
               <button
@@ -167,7 +169,7 @@ export function TasksPage(): React.JSX.Element {
               return (
                 <li
                   key={task.id}
-                  className="rounded-xl border border-line bg-white p-4"
+                  className="rounded-xl border border-line bg-surface p-4"
                   style={
                     course === undefined ? undefined : { borderLeft: `6px solid ${course.color}` }
                   }
@@ -248,9 +250,16 @@ export function TasksPage(): React.JSX.Element {
                       className={dangerButtonClass}
                       disabled={isMutating}
                       onClick={() => {
-                        if (window.confirm(COPY.taskDeleteConfirm(task.title))) {
-                          void runAction(() => deleteTask.mutateAsync(task.id));
-                        }
+                        void (async () => {
+                          const confirmed = await confirm({
+                            title: COPY.taskDeleteTitle(task.title),
+                            body: COPY.dialogIrreversible,
+                            confirmLabel: COPY.taskDelete,
+                          });
+                          if (confirmed) {
+                            await runAction(() => deleteTask.mutateAsync(task.id));
+                          }
+                        })();
                       }}
                     >
                       {COPY.taskDelete}

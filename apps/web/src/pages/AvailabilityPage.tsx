@@ -104,7 +104,7 @@ function AvailabilityEditor({ loaded }: { loaded: AvailabilityDto }): React.JSX.
     <form onSubmit={(event) => void handleSubmit(event)} noValidate>
       <p className="mb-4 text-sm text-muted">{COPY.availabilityDefaultsNote}</p>
 
-      <ul className="divide-y divide-line rounded-xl border border-line bg-white">
+      <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
         {form.map((day) => {
           const errorCode = errors[day.weekday];
           const error = errorCode === undefined ? undefined : DAY_ERROR_COPY[errorCode];

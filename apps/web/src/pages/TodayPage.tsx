@@ -41,25 +41,25 @@ export function TodayPage(): React.JSX.Element {
           {COPY.todayLoading}
         </p>
       ) : today.isError ? (
-        <div className="mt-6 rounded-xl border border-line bg-white p-6">
+        <div className="mt-6 rounded-xl border border-line bg-surface p-6">
           <p role="alert" className="text-sm font-medium text-danger">
             {COPY.todayError}
           </p>
           <button
             type="button"
             onClick={() => void today.refetch()}
-            className="mt-4 rounded-full bg-ink px-4 py-2 text-sm font-semibold text-white hover:bg-accent-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            className="mt-4 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-on-primary hover:bg-accent-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             {COPY.todayRetry}
           </button>
         </div>
       ) : today.data.items.length === 0 ? (
-        <div className="mt-6 rounded-xl border border-line bg-white p-6 text-center">
+        <div className="mt-6 rounded-xl border border-line bg-surface p-6 text-center">
           <h2 className="text-lg font-bold tracking-tight text-ink">{COPY.todayEmptyTitle}</h2>
           <p className="mx-auto mt-2 max-w-prose text-sm text-muted">{COPY.todayEmptyBody}</p>
           <Link
             to="/tareas"
-            className="mt-4 inline-block rounded-full bg-ink px-4 py-2 text-sm font-semibold text-white hover:bg-accent-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            className="mt-4 inline-block rounded-full bg-primary px-4 py-2 text-sm font-semibold text-on-primary hover:bg-accent-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             {COPY.todayEmptyAction}
           </Link>
@@ -77,7 +77,7 @@ export function TodayPage(): React.JSX.Element {
         </ol>
       )}
 
-      <aside className="mt-6 rounded-xl border border-line bg-white p-5">
+      <aside className="mt-6 rounded-xl border border-line bg-surface p-5">
         <h2 className="text-base font-bold tracking-tight text-ink">{COPY.todayFormulaTitle}</h2>
         <p className="mt-1 max-w-prose text-sm text-muted">{COPY.todayFormulaBody}</p>
       </aside>

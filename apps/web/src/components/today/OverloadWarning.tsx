@@ -32,7 +32,7 @@ export function OverloadWarning({
       <p className="mt-2 max-w-prose text-sm text-muted">{COPY.overloadSuggestion}</p>
       <Link
         to="/disponibilidad"
-        className="mt-3 inline-block rounded-full bg-ink px-4 py-2 text-sm font-semibold text-white hover:bg-accent-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        className="mt-3 inline-block rounded-full bg-primary px-4 py-2 text-sm font-semibold text-on-primary hover:bg-accent-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >
         {COPY.overloadAvailabilityAction}
       </Link>
