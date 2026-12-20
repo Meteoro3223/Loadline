@@ -77,6 +77,38 @@ export class CourseRepository {
     });
   }
 
+  async count(workspaceId: string): Promise<number> {
+    return this.prisma.course.count({ where: { workspaceId } });
+  }
+
+  // Quota-checked create (P3-T2): returns null when the workspace already
+  // holds `limit` courses. A per-workspace advisory lock inside the
+  // transaction serialises concurrent creates, so two simultaneous requests
+  // cannot both pass the count check and overshoot the quota. The demo seed
+  // deliberately bypasses this (it writes through DemoRepository).
+  async createWithinQuota(
+    workspaceId: string,
+    limit: number,
+    input: CreateCourseInput,
+  ): Promise<CourseRecord | null> {
+    return this.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${workspaceId}))`;
+      const count = await tx.course.count({ where: { workspaceId } });
+      if (count >= limit) {
+        return null;
+      }
+      return tx.course.create({
+        data: {
+          workspaceId,
+          name: input.name,
+          code: input.code ?? null,
+          color: input.color,
+        },
+        select: COURSE_SELECT,
+      });
+    });
+  }
+
   async update(
     workspaceId: string,
     id: string,

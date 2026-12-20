@@ -2,13 +2,17 @@ import express from "express";
 import type { Express, NextFunction, Request, Response } from "express";
 import type { PrismaClient } from "@prisma/client";
 import { checkDatabase as defaultCheckDatabase, prisma as defaultPrisma } from "./db.js";
+import { resolveApiLimits } from "./config/limits.js";
+import type { ApiLimitsOverrides } from "./config/limits.js";
 import {
   ApiError,
   apiErrorBody,
   getBodyParserErrorType,
   InvalidJsonError,
   PayloadTooLargeError,
+  RateLimitError,
 } from "./errors.js";
+import { createRateLimitMiddleware } from "./middleware/rate-limit.js";
 import { CACHE_CONTROL_HEADER, NO_STORE_CACHE_CONTROL } from "./middleware/no-store.js";
 import { AvailabilityRepository } from "./repositories/availability.repository.js";
 import { CourseRepository } from "./repositories/course.repository.js";
@@ -46,6 +50,10 @@ export interface CreateAppOptions {
   // so tests start from empty workspaces; `server.ts` enables it from
   // `SEED_DEMO_DATA` (on by default) for the real deployment.
   seedDemoData?: boolean;
+  // Demo abuse limits (P3-T2): body cap, per-workspace quotas, trust proxy
+  // and rate limiting. Defaults are generous for honest use; tests inject
+  // low values to exercise the rejections without thousands of requests.
+  limits?: ApiLimitsOverrides;
   // Test seam for a probe route. Production resources are added here too.
   protectedRouters?: readonly ProtectedRoute[];
 }
@@ -74,12 +82,22 @@ export function createApp(options: CreateAppOptions = {}): Express {
   const prisma = options.prisma ?? defaultPrisma;
   const secureCookies = options.secureCookies ?? false;
   const clock = options.clock ?? ((): Date => new Date());
+  const limits = resolveApiLimits(options.limits);
 
   const app = express();
 
   app.disable("x-powered-by");
-  // Matches the demo body-size limit in PLAN.md; P3-T2 makes it configurable.
-  app.use(express.json({ limit: "100kb" }));
+  // Only behind a known proxy (Railway, via TRUST_PROXY) may X-Forwarded-For
+  // decide the client IP the rate limiter keys on.
+  if (limits.trustProxy) {
+    app.set("trust proxy", 1);
+  }
+  // Rate limiting runs before body parsing so rejected floods cost almost
+  // nothing. It keys on IP only; workspace quotas are enforced in services.
+  if (limits.rateLimit !== false) {
+    app.use("/api/v1", createRateLimitMiddleware({ config: limits.rateLimit, clock }));
+  }
+  app.use(express.json({ limit: limits.bodyLimitBytes }));
 
   const workspaceRepository = new WorkspaceRepository(prisma);
   const demoRepository = new DemoRepository(prisma);
@@ -89,9 +107,14 @@ export function createApp(options: CreateAppOptions = {}): Express {
   );
   const demo = new DemoService(demoRepository, workspaceRepository, clock);
   const courseRepository = new CourseRepository(prisma);
-  const courses = new CoursesService(courseRepository, clock);
+  const courses = new CoursesService(courseRepository, clock, limits.maxCoursesPerWorkspace);
   const taskRepository = new TaskRepository(prisma);
-  const tasks = new TasksService(taskRepository, courseRepository, clock);
+  const tasks = new TasksService(
+    taskRepository,
+    courseRepository,
+    clock,
+    limits.maxTasksPerWorkspace,
+  );
   const availability = new AvailabilityService(new AvailabilityRepository(prisma));
   const today = new TodayService(workspaceRepository, taskRepository, availability, clock);
   const workspaceExport = new WorkspaceExportService(
@@ -135,6 +158,9 @@ export function createApp(options: CreateAppOptions = {}): Express {
 
     const apiError = toApiError(err);
     if (apiError !== null) {
+      if (apiError instanceof RateLimitError) {
+        res.setHeader("Retry-After", String(apiError.retryAfterSeconds));
+      }
       res.status(apiError.statusCode).json(apiErrorBody(apiError));
       return;
     }

@@ -259,7 +259,7 @@ Formato de error: `{ "error": { "code", "message", "details?" } }`.
 - Primera visita: el servidor genera un **secreto aleatorio** (≥128 bits), guarda su hash en `Workspace.tokenHash` y lo envía en una cookie `HttpOnly`, `SameSite=Lax`, `Secure` en producción.
 - El `workspaceId` se obtiene **siempre** de la cookie en el servidor. Nunca viene del cliente.
 - Un workspace nuevo se siembra con datos de ejemplo con **fechas relativas a hoy**, para que la demo siempre parezca viva.
-- **Límites:** tamaño máximo de cuerpo (p. ej. 100 KB), cuotas por workspace (p. ej. 30 asignaturas, 300 tareas), rate limiting por IP.
+- **Límites (P3-T2, `docs/api-limits.md`):** cuerpo máximo 100 KB, cuotas por workspace de 30 asignaturas y 300 tareas, rate limiting por IP con buckets más estrictos para crear sesión, escribir y restaurar la demo; todo configurable por entorno.
 - **Limpieza:** tarea programada que borra workspaces sin actividad en N días (por defecto 30, configurable).
 - **Aviso en la UI:** los datos de la demo son temporales y están ligados a este navegador.
 - Se pierde la cookie → se pierde el acceso al workspace. Es una limitación aceptada en la v1.
@@ -316,7 +316,7 @@ Tamaño relativo: S, M, L. Cada fase termina con algo ejecutable. **Las fases 0 
 ### Fase 3 — Demo desplegada (S)
 
 - [x] **P3-T1** Datos de ejemplo con fechas relativas y acción de restaurar demo.
-- [ ] **P3-T2** Límites: tamaño de cuerpo, cuotas por workspace y rate limiting.
+- [x] **P3-T2** Límites: tamaño de cuerpo, cuotas por workspace y rate limiting.
 - [ ] **P3-T3** Tarea programada de limpieza de workspaces inactivos, con test.
 - [ ] **P3-T4** Build de producción: Express sirve `web`; Dockerfile multietapa; migraciones al desplegar.
 - [ ] **P3-T5** Despliegue en Railway Free (D15, ADR-0010) con Postgres gestionado, HTTPS y cookies `Secure`.

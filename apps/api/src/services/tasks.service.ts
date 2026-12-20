@@ -1,5 +1,6 @@
 import type { CreateTaskInput, ListTasksQuery, TaskDto, UpdateTaskInput } from "@loadline/shared";
-import { NotFoundError } from "../errors.js";
+import { NotFoundError, QuotaExceededError } from "../errors.js";
+import { DEFAULT_API_LIMITS } from "../config/limits.js";
 import type { CourseRepository } from "../repositories/course.repository.js";
 import type {
   TaskRecord,
@@ -31,6 +32,7 @@ export class TasksService {
     private readonly tasks: TaskRepository,
     private readonly courses: CourseRepository,
     private readonly clock: () => Date,
+    private readonly maxTasks: number = DEFAULT_API_LIMITS.maxTasksPerWorkspace,
   ) {}
 
   async list(workspaceId: string, query: ListTasksQuery): Promise<TaskDto[]> {
@@ -54,7 +56,7 @@ export class TasksService {
     const courseId = input.courseId ?? null;
     await this.assertCourseInWorkspace(workspaceId, courseId);
 
-    const created = await this.tasks.create(workspaceId, {
+    const created = await this.tasks.createWithinQuota(workspaceId, this.maxTasks, {
       courseId,
       title: input.title,
       description: input.description ?? null,
@@ -66,6 +68,9 @@ export class TasksService {
       remainingMinutes: input.remainingMinutes ?? input.estimatedMinutes,
       status: "TODO",
     });
+    if (created === null) {
+      throw new QuotaExceededError("tasks", this.maxTasks);
+    }
     return toTaskDto(created);
   }
 

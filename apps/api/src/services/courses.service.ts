@@ -1,5 +1,6 @@
 import type { CourseDto, CreateCourseInput, UpdateCourseInput } from "@loadline/shared";
-import { NotFoundError } from "../errors.js";
+import { NotFoundError, QuotaExceededError } from "../errors.js";
+import { DEFAULT_API_LIMITS } from "../config/limits.js";
 import type { CourseRecord, CourseRepository } from "../repositories/course.repository.js";
 
 export type ArchivedFilter = "active" | "archived" | "all";
@@ -19,6 +20,7 @@ export class CoursesService {
   constructor(
     private readonly courses: CourseRepository,
     private readonly clock: () => Date,
+    private readonly maxCourses: number = DEFAULT_API_LIMITS.maxCoursesPerWorkspace,
   ) {}
 
   async list(workspaceId: string, filter: ArchivedFilter): Promise<CourseDto[]> {
@@ -27,11 +29,14 @@ export class CoursesService {
   }
 
   async create(workspaceId: string, input: CreateCourseInput): Promise<CourseDto> {
-    const created = await this.courses.create(workspaceId, {
+    const created = await this.courses.createWithinQuota(workspaceId, this.maxCourses, {
       name: input.name,
       code: input.code ?? null,
       color: input.color,
     });
+    if (created === null) {
+      throw new QuotaExceededError("courses", this.maxCourses);
+    }
     return toDto(created);
   }
 

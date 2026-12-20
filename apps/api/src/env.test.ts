@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_PORT, loadEnv, parsePort, parseSeedDemoData } from "./env.js";
+import { DEFAULT_API_LIMITS } from "./config/limits.js";
+import {
+  DEFAULT_PORT,
+  loadEnv,
+  parseApiLimits,
+  parsePort,
+  parsePositiveInt,
+  parseRateLimitEnabled,
+  parseSeedDemoData,
+  parseTrustProxy,
+} from "./env.js";
 
 describe("parsePort", () => {
   it("falls back to the default when unset or blank", () => {
@@ -29,6 +39,7 @@ describe("loadEnv", () => {
       port: 3000,
       databaseUrl,
       seedDemoData: true,
+      limits: DEFAULT_API_LIMITS,
     });
   });
 
@@ -37,6 +48,7 @@ describe("loadEnv", () => {
       port: DEFAULT_PORT,
       databaseUrl,
       seedDemoData: true,
+      limits: DEFAULT_API_LIMITS,
     });
   });
 
@@ -68,5 +80,61 @@ describe("parseSeedDemoData", () => {
     expect(loadEnv({ DATABASE_URL: databaseUrl, SEED_DEMO_DATA: "false" }).seedDemoData).toBe(
       false,
     );
+  });
+});
+
+describe("demo limits from the environment (P3-T2)", () => {
+  it("defaults to the PLAN quotas and a 100 KB body cap", () => {
+    const limits = parseApiLimits({});
+    expect(limits.bodyLimitBytes).toBe(100 * 1024);
+    expect(limits.maxCoursesPerWorkspace).toBe(30);
+    expect(limits.maxTasksPerWorkspace).toBe(300);
+    expect(limits.trustProxy).toBe(false);
+    expect(limits.rateLimit).toMatchObject({
+      windowMs: 60_000,
+      maxRequests: 300,
+      sessionMaxRequests: 20,
+      writeMaxRequests: 120,
+      demoResetMaxRequests: 5,
+    });
+  });
+
+  it("reads overrides from the environment", () => {
+    const limits = parseApiLimits({
+      BODY_LIMIT_BYTES: "2048",
+      MAX_COURSES_PER_WORKSPACE: "5",
+      MAX_TASKS_PER_WORKSPACE: "50",
+      TRUST_PROXY: "true",
+      RATE_LIMIT_MAX_REQUESTS: "60",
+      RATE_LIMIT_DEMO_RESET_MAX_REQUESTS: "2",
+    });
+    expect(limits.bodyLimitBytes).toBe(2048);
+    expect(limits.maxCoursesPerWorkspace).toBe(5);
+    expect(limits.maxTasksPerWorkspace).toBe(50);
+    expect(limits.trustProxy).toBe(true);
+    expect(limits.rateLimit).toMatchObject({ maxRequests: 60, demoResetMaxRequests: 2 });
+  });
+
+  it("keeps defaults for invalid values instead of disabling a limit", () => {
+    expect(parsePositiveInt("abc", 7)).toBe(7);
+    expect(parsePositiveInt("0", 7)).toBe(7);
+    expect(parsePositiveInt("-3", 7)).toBe(7);
+    expect(parsePositiveInt("2.5", 7)).toBe(7);
+    expect(parsePositiveInt("42", 7)).toBe(42);
+    const limits = parseApiLimits({ MAX_TASKS_PER_WORKSPACE: "many" });
+    expect(limits.maxTasksPerWorkspace).toBe(300);
+  });
+
+  it("only trusts the proxy when explicitly enabled", () => {
+    expect(parseTrustProxy(undefined)).toBe(false);
+    expect(parseTrustProxy("false")).toBe(false);
+    expect(parseTrustProxy("1")).toBe(true);
+    expect(parseTrustProxy(" YES ")).toBe(true);
+  });
+
+  it("can disable rate limiting explicitly", () => {
+    expect(parseRateLimitEnabled(undefined)).toBe(true);
+    expect(parseRateLimitEnabled("off")).toBe(false);
+    expect(parseApiLimits({ RATE_LIMIT_ENABLED: "false" }).rateLimit).toBe(false);
   });
 });

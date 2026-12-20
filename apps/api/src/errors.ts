@@ -62,6 +62,32 @@ export class PayloadTooLargeError extends ApiError {
   }
 }
 
+// Per-workspace quota reached (P3-T2). 409, not 429: the request conflicts
+// with the workspace's current state and retrying unchanged will keep
+// failing until something is deleted, unlike a rate limit that resets with
+// time. `details` carries the resource and limit so the UI can explain it.
+export class QuotaExceededError extends ApiError {
+  constructor(resource: "courses" | "tasks", limit: number) {
+    super(
+      409,
+      "QUOTA_EXCEEDED",
+      `Workspace ${resource} quota exceeded (limit ${limit}). Delete some ${resource} and try again.`,
+      { resource, limit },
+    );
+  }
+}
+
+// Rate limit hit (P3-T2). The central handler turns `retryAfterSeconds`
+// into the `Retry-After` header.
+export class RateLimitError extends ApiError {
+  readonly retryAfterSeconds: number;
+
+  constructor(retryAfterSeconds: number) {
+    super(429, "RATE_LIMITED", "Too many requests. Please retry later.");
+    this.retryAfterSeconds = retryAfterSeconds;
+  }
+}
+
 // body-parser reports its failures through a `type` property. We do not import
 // body-parser (or its types) directly, so this guard recognises only the two
 // failures we translate and treats everything else as unexpected.

@@ -11,6 +11,7 @@ const env = loadEnv();
 const app = createApp({
   secureCookies: process.env["NODE_ENV"] === "production",
   seedDemoData: env.seedDemoData,
+  limits: env.limits,
 });
 
 app.listen(env.port);
