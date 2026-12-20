@@ -12,7 +12,10 @@ import {
   PayloadTooLargeError,
   RateLimitError,
 } from "./errors.js";
+import { silentLogger } from "./lib/logger.js";
+import type { Logger } from "./lib/logger.js";
 import { createRateLimitMiddleware } from "./middleware/rate-limit.js";
+import { createRequestLogger, getRequestId, requestPath } from "./middleware/request-logger.js";
 import { CACHE_CONTROL_HEADER, NO_STORE_CACHE_CONTROL } from "./middleware/no-store.js";
 import { AvailabilityRepository } from "./repositories/availability.repository.js";
 import { CourseRepository } from "./repositories/course.repository.js";
@@ -59,6 +62,9 @@ export interface CreateAppOptions {
   // and rate limiting. Defaults are generous for honest use; tests inject
   // low values to exercise the rejections without thousands of requests.
   limits?: ApiLimitsOverrides;
+  // Structured logger (P3-T8). Defaults to silent so tests stay quiet;
+  // `server.ts` injects the real JSON logger.
+  logger?: Logger;
   // Test seam for a probe route. Production resources are added here too.
   protectedRouters?: readonly ProtectedRoute[];
 }
@@ -88,10 +94,14 @@ export function createApp(options: CreateAppOptions = {}): Express {
   const secureCookies = options.secureCookies ?? false;
   const clock = options.clock ?? ((): Date => new Date());
   const limits = resolveApiLimits(options.limits);
+  const logger = options.logger ?? silentLogger;
 
   const app = express();
 
   app.disable("x-powered-by");
+  // First, so every response (including rate-limit rejections and body
+  // parser failures) gets a request id and exactly one log line.
+  app.use(createRequestLogger(logger));
   // Only behind a known proxy (Railway, via TRUST_PROXY) may X-Forwarded-For
   // decide the client IP the rate limiter keys on.
   if (limits.trustProxy) {
@@ -133,7 +143,7 @@ export function createApp(options: CreateAppOptions = {}): Express {
   app.use(
     "/api/v1",
     createApiRouter({
-      health: { checkDatabase: check },
+      health: { checkDatabase: check, logger },
       workspaceSession: { service: workspaceSession, secureCookies, clock },
       // Production resources are protected by default; tests may add probes.
       protectedRouters: [
@@ -155,10 +165,10 @@ export function createApp(options: CreateAppOptions = {}): Express {
   if (options.webDistPath !== undefined) {
     const staticWeb = createStaticWebRouter(options.webDistPath);
     if (staticWeb === null) {
-      console.error(
-        `Web build not found at ${options.webDistPath}; serving API only. ` +
-          "Run the production build or fix WEB_DIST_PATH.",
-      );
+      logger.error("web build not found, serving API only", {
+        webDistPath: options.webDistPath,
+        hint: "Run the production build or fix WEB_DIST_PATH.",
+      });
     } else {
       app.use(staticWeb);
     }
@@ -179,6 +189,16 @@ export function createApp(options: CreateAppOptions = {}): Express {
 
     const apiError = toApiError(err);
     if (apiError !== null) {
+      if (apiError.statusCode >= 500) {
+        logger.error("api error", {
+          requestId: getRequestId(res),
+          method: req.method,
+          path: requestPath(req),
+          status: apiError.statusCode,
+          code: apiError.code,
+          err: apiError,
+        });
+      }
       if (apiError instanceof RateLimitError) {
         res.setHeader("Retry-After", String(apiError.retryAfterSeconds));
       }
@@ -186,9 +206,14 @@ export function createApp(options: CreateAppOptions = {}): Express {
       return;
     }
 
-    // Never log the parser's message or request body: only opaque failures
-    // reach this branch, and only their message is logged.
-    console.error("Unhandled API error:", err instanceof Error ? err.message : err);
+    // Stack goes to the server log only; the client response below stays
+    // opaque. Headers, cookies and bodies are never logged.
+    logger.error("unhandled api error", {
+      requestId: getRequestId(res),
+      method: req.method,
+      path: requestPath(req),
+      err: err instanceof Error ? err : new Error(String(err)),
+    });
     res.status(500).json({ error: { code: "INTERNAL_ERROR", message: "Internal server error" } });
   });
 

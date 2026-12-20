@@ -63,8 +63,25 @@ next request. Nothing in the code is Railway-specific — the app only reads
 1. Open the public URL: the Today view loads with the seeded example data.
 2. `GET /api/v1/health` returns `{"status":"ok","db":"up"}`.
 3. Create a task, reload, and confirm it persists (same browser).
-4. Check the deploy logs: migrations applied, then
-   `Loadline API listening on port … (production)`.
+4. Check the deploy logs: migrations applied, then a JSON line with
+   `"msg":"server listening"` and `"mode":"production"`.
+
+## Reading the logs
+
+The API logs one JSON object per line (P3-T8), so Railway's log viewer can
+be filtered by text: `"level":"error"` for failures, `"msg":"request
+completed"` for traffic (method, path without query string, status,
+`durationMs`, `requestId`), and `"msg":"shutdown started"` /
+`"shutdown complete"` around redeploys and sleep. Every response carries
+the same id in its `X-Request-Id` header, which makes a user report
+traceable to one log line. Cookies, authorization headers, bodies and
+secrets are never logged; 5xx stack traces appear only in the server log,
+never in the client response. Verbosity is `LOG_LEVEL`
+(`debug`/`info`/`warn`/`error`, default `info`); set `debug` only while
+investigating, since log volume counts against the free credit. A burst of
+`429` request lines means the rate limiter (P3-T2) is doing its job; a
+`"health check database probe failed"` warning usually means Postgres is
+still waking up.
 
 ## Running the production build locally
 

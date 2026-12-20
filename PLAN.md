@@ -322,7 +322,7 @@ Tamaño relativo: S, M, L. Cada fase termina con algo ejecutable. **Las fases 0 
 - [ ] **P3-T5** Despliegue en Railway Free (D15, ADR-0010) con Postgres gestionado, HTTPS y cookies `Secure`.
 - [ ] **P3-T6** README: qué es y por qué existe, enlace a la demo, capturas o GIF, cómo ejecutarlo en local, diagrama de arquitectura (Mermaid) y enlaces a `docs/`.
 - [x] **P3-T7** Export JSON del workspace (asignaturas, tareas, disponibilidad) como seguro mientras no haya cuentas: perder la cookie no debe significar perderlo todo sin aviso ni copia.
-- [ ] **P3-T8** Logging estructurado mínimo y apagado ordenado del servidor (adelanto parcial de P7-T3): la demo pública necesita poder diagnosticarse desde el primer día.
+- [x] **P3-T8** Logging estructurado mínimo y apagado ordenado del servidor (adelanto parcial de P7-T3): la demo pública necesita poder diagnosticarse desde el primer día.
 
 **Criterio:** enlace público funcionando que un tercero puede probar sin registrarse, con datos de ejemplo y README claro.
 
