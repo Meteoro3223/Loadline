@@ -1,5 +1,7 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { DEFAULT_API_LIMITS, resolveApiLimits } from "./config/limits.js";
+import type { ApiLimits, RateLimitConfig } from "./config/limits.js";
 
 export const DEFAULT_PORT = 4010;
 
@@ -26,6 +28,9 @@ export interface ApiEnv {
   // for the real server; `createApp` itself defaults it off so tests start
   // from empty workspaces unless they opt in.
   seedDemoData: boolean;
+  // Demo abuse limits (P3-T2), resolved from the environment with the
+  // defaults in `config/limits.ts`.
+  limits: ApiLimits;
 }
 
 export function parsePort(raw: string | undefined): number {
@@ -49,6 +54,71 @@ export function parseSeedDemoData(raw: string | undefined): boolean {
   return !["false", "0", "no", "off"].includes(raw.trim().toLowerCase());
 }
 
+// Positive-integer environment value with a fallback: a typo in a limit
+// variable must never silently disable the limit, so anything that is not a
+// positive integer keeps the default.
+export function parsePositiveInt(raw: string | undefined, fallback: number): number {
+  if (raw === undefined || raw.trim() === "") {
+    return fallback;
+  }
+  const parsed = Number(raw);
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
+}
+
+// `TRUST_PROXY` is off unless explicitly enabled with true/1/yes/on. The
+// Railway deployment sets it because Railway terminates TLS in front of the
+// app; anywhere else, trusting X-Forwarded-For would let clients spoof the
+// IP the rate limiter keys on.
+export function parseTrustProxy(raw: string | undefined): boolean {
+  if (raw === undefined) {
+    return false;
+  }
+  return ["true", "1", "yes", "on"].includes(raw.trim().toLowerCase());
+}
+
+// `RATE_LIMIT_ENABLED` is on unless explicitly disabled, mirroring
+// `SEED_DEMO_DATA`.
+export function parseRateLimitEnabled(raw: string | undefined): boolean {
+  if (raw === undefined) {
+    return true;
+  }
+  return !["false", "0", "no", "off"].includes(raw.trim().toLowerCase());
+}
+
+export function parseApiLimits(env: NodeJS.ProcessEnv): ApiLimits {
+  const defaults = DEFAULT_API_LIMITS.rateLimit as RateLimitConfig;
+  return resolveApiLimits({
+    bodyLimitBytes: parsePositiveInt(env["BODY_LIMIT_BYTES"], DEFAULT_API_LIMITS.bodyLimitBytes),
+    maxCoursesPerWorkspace: parsePositiveInt(
+      env["MAX_COURSES_PER_WORKSPACE"],
+      DEFAULT_API_LIMITS.maxCoursesPerWorkspace,
+    ),
+    maxTasksPerWorkspace: parsePositiveInt(
+      env["MAX_TASKS_PER_WORKSPACE"],
+      DEFAULT_API_LIMITS.maxTasksPerWorkspace,
+    ),
+    trustProxy: parseTrustProxy(env["TRUST_PROXY"]),
+    rateLimit: parseRateLimitEnabled(env["RATE_LIMIT_ENABLED"])
+      ? {
+          windowMs: parsePositiveInt(env["RATE_LIMIT_WINDOW_MS"], defaults.windowMs),
+          maxRequests: parsePositiveInt(env["RATE_LIMIT_MAX_REQUESTS"], defaults.maxRequests),
+          sessionMaxRequests: parsePositiveInt(
+            env["RATE_LIMIT_SESSION_MAX_REQUESTS"],
+            defaults.sessionMaxRequests,
+          ),
+          writeMaxRequests: parsePositiveInt(
+            env["RATE_LIMIT_WRITE_MAX_REQUESTS"],
+            defaults.writeMaxRequests,
+          ),
+          demoResetMaxRequests: parsePositiveInt(
+            env["RATE_LIMIT_DEMO_RESET_MAX_REQUESTS"],
+            defaults.demoResetMaxRequests,
+          ),
+        }
+      : false,
+  });
+}
+
 // Fail fast at startup when a required variable is missing. Takes an explicit
 // record (defaulting to `process.env`) so tests can inject values without
 // mutating the global environment. No zod yet (arrives with P2 validation).
@@ -63,5 +133,6 @@ export function loadEnv(env: NodeJS.ProcessEnv = process.env): ApiEnv {
     port: parsePort(env["PORT"]),
     databaseUrl,
     seedDemoData: parseSeedDemoData(env["SEED_DEMO_DATA"]),
+    limits: parseApiLimits(env),
   };
 }

@@ -123,6 +123,42 @@ export class TaskRepository {
     });
   }
 
+  async count(workspaceId: string): Promise<number> {
+    return this.prisma.task.count({ where: { workspaceId } });
+  }
+
+  // Quota-checked create (P3-T2): returns null when the workspace already
+  // holds `limit` tasks. Same per-workspace advisory lock as courses, so
+  // concurrent creates cannot overshoot. The demo seed bypasses this.
+  async createWithinQuota(
+    workspaceId: string,
+    limit: number,
+    input: CreateTaskRecordInput,
+  ): Promise<TaskRecord | null> {
+    return this.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${workspaceId}))`;
+      const count = await tx.task.count({ where: { workspaceId } });
+      if (count >= limit) {
+        return null;
+      }
+      return tx.task.create({
+        data: {
+          workspaceId,
+          courseId: input.courseId,
+          title: input.title,
+          description: input.description,
+          type: input.type,
+          dueAt: input.dueAt,
+          importance: input.importance,
+          estimatedMinutes: input.estimatedMinutes,
+          remainingMinutes: input.remainingMinutes,
+          status: input.status,
+        },
+        select: TASK_SELECT,
+      });
+    });
+  }
+
   async update(
     workspaceId: string,
     id: string,
