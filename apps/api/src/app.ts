@@ -34,6 +34,7 @@ import { TasksService } from "./services/tasks.service.js";
 import { TodayService } from "./services/today.service.js";
 import { WorkspaceExportService } from "./services/workspace-export.service.js";
 import { WorkspaceSessionService } from "./services/workspace-session.service.js";
+import { createStaticWebRouter } from "./static-web.js";
 
 export interface CreateAppOptions {
   // Injectable so the smoke test covers the up/down paths without
@@ -50,6 +51,10 @@ export interface CreateAppOptions {
   // so tests start from empty workspaces; `server.ts` enables it from
   // `SEED_DEMO_DATA` (on by default) for the real deployment.
   seedDemoData?: boolean;
+  // Production only (P3-T4): directory with the built web app. When set,
+  // Express serves the SPA and its assets; when omitted (development and
+  // tests) only the API is mounted and Vite serves the web.
+  webDistPath?: string;
   // Demo abuse limits (P3-T2): body cap, per-workspace quotas, trust proxy
   // and rate limiting. Defaults are generous for honest use; tests inject
   // low values to exercise the rejections without thousands of requests.
@@ -142,6 +147,22 @@ export function createApp(options: CreateAppOptions = {}): Express {
       ],
     }),
   );
+
+  // Production web build (P3-T4), mounted after the API so /api/* always
+  // wins and unknown API routes stay JSON 404s. A missing build logs a
+  // warning instead of crash-looping: the API and healthcheck still answer,
+  // which makes a broken deploy diagnosable from the logs.
+  if (options.webDistPath !== undefined) {
+    const staticWeb = createStaticWebRouter(options.webDistPath);
+    if (staticWeb === null) {
+      console.error(
+        `Web build not found at ${options.webDistPath}; serving API only. ` +
+          "Run the production build or fix WEB_DIST_PATH.",
+      );
+    } else {
+      app.use(staticWeb);
+    }
+  }
 
   app.use((_req: Request, res: Response) => {
     res.status(404).json({ error: { code: "NOT_FOUND", message: "Not found" } });

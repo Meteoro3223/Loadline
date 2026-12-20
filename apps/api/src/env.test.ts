@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_API_LIMITS } from "./config/limits.js";
 import {
   DEFAULT_PORT,
+  defaultWebDistPath,
   loadEnv,
   parseApiLimits,
   parsePort,
@@ -9,6 +10,7 @@ import {
   parseRateLimitEnabled,
   parseSeedDemoData,
   parseTrustProxy,
+  parseWebDistPath,
 } from "./env.js";
 
 describe("parsePort", () => {
@@ -39,6 +41,8 @@ describe("loadEnv", () => {
       port: 3000,
       databaseUrl,
       seedDemoData: true,
+      isProduction: false,
+      webDistPath: defaultWebDistPath(),
       limits: DEFAULT_API_LIMITS,
     });
   });
@@ -48,6 +52,8 @@ describe("loadEnv", () => {
       port: DEFAULT_PORT,
       databaseUrl,
       seedDemoData: true,
+      isProduction: false,
+      webDistPath: defaultWebDistPath(),
       limits: DEFAULT_API_LIMITS,
     });
   });
@@ -80,6 +86,29 @@ describe("parseSeedDemoData", () => {
     expect(loadEnv({ DATABASE_URL: databaseUrl, SEED_DEMO_DATA: "false" }).seedDemoData).toBe(
       false,
     );
+  });
+});
+
+describe("production settings (P3-T4)", () => {
+  const databaseUrl = "postgresql://loadline:loadline_dev@localhost:5432/loadline_dev";
+
+  it("is production only when NODE_ENV=production", () => {
+    expect(loadEnv({ DATABASE_URL: databaseUrl, NODE_ENV: "production" }).isProduction).toBe(true);
+    expect(loadEnv({ DATABASE_URL: databaseUrl, NODE_ENV: "development" }).isProduction).toBe(
+      false,
+    );
+    expect(loadEnv({ DATABASE_URL: databaseUrl }).isProduction).toBe(false);
+  });
+
+  it("defaults the web dist path next to the web app", () => {
+    expect(defaultWebDistPath().endsWith("apps/web/dist")).toBe(true);
+    expect(parseWebDistPath(undefined)).toBe(defaultWebDistPath());
+    expect(parseWebDistPath("  ")).toBe(defaultWebDistPath());
+  });
+
+  it("honours WEB_DIST_PATH through loadEnv", () => {
+    const env = loadEnv({ DATABASE_URL: databaseUrl, WEB_DIST_PATH: "/srv/loadline/web" });
+    expect(env.webDistPath).toBe("/srv/loadline/web");
   });
 });
 

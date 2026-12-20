@@ -318,7 +318,7 @@ Tamaño relativo: S, M, L. Cada fase termina con algo ejecutable. **Las fases 0 
 - [x] **P3-T1** Datos de ejemplo con fechas relativas y acción de restaurar demo.
 - [x] **P3-T2** Límites: tamaño de cuerpo, cuotas por workspace y rate limiting.
 - [ ] **P3-T3** Tarea programada de limpieza de workspaces inactivos, con test.
-- [ ] **P3-T4** Build de producción: Express sirve `web`; Dockerfile multietapa; migraciones al desplegar.
+- [x] **P3-T4** Build de producción: Express sirve `web`; Dockerfile multietapa; migraciones al desplegar.
 - [ ] **P3-T5** Despliegue en Railway Free (D15, ADR-0010) con Postgres gestionado, HTTPS y cookies `Secure`.
 - [ ] **P3-T6** README: qué es y por qué existe, enlace a la demo, capturas o GIF, cómo ejecutarlo en local, diagrama de arquitectura (Mermaid) y enlaces a `docs/`.
 - [x] **P3-T7** Export JSON del workspace (asignaturas, tareas, disponibilidad) como seguro mientras no haya cuentas: perder la cookie no debe significar perderlo todo sin aviso ni copia.

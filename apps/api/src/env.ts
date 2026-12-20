@@ -28,9 +28,30 @@ export interface ApiEnv {
   // for the real server; `createApp` itself defaults it off so tests start
   // from empty workspaces unless they opt in.
   seedDemoData: boolean;
+  // True only when NODE_ENV=production. Drives Secure cookies and serving
+  // the web build from Express (P3-T4); development uses the Vite proxy.
+  isProduction: boolean;
+  // Directory with the built web app (`index.html` + assets). Defaults to
+  // `apps/web/dist` relative to this file, which resolves the same from
+  // `src/` (tsx) and `dist/` (production) and inside the Docker image.
+  // `WEB_DIST_PATH` overrides it for non-standard layouts.
+  webDistPath: string;
   // Demo abuse limits (P3-T2), resolved from the environment with the
   // defaults in `config/limits.ts`.
   limits: ApiLimits;
+}
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+
+export function defaultWebDistPath(): string {
+  return path.resolve(here, "../../web/dist");
+}
+
+export function parseWebDistPath(raw: string | undefined): string {
+  if (raw === undefined || raw.trim() === "") {
+    return defaultWebDistPath();
+  }
+  return path.resolve(raw.trim());
 }
 
 export function parsePort(raw: string | undefined): number {
@@ -133,6 +154,8 @@ export function loadEnv(env: NodeJS.ProcessEnv = process.env): ApiEnv {
     port: parsePort(env["PORT"]),
     databaseUrl,
     seedDemoData: parseSeedDemoData(env["SEED_DEMO_DATA"]),
+    isProduction: env["NODE_ENV"] === "production",
+    webDistPath: parseWebDistPath(env["WEB_DIST_PATH"]),
     limits: parseApiLimits(env),
   };
 }
