@@ -319,7 +319,7 @@ Tamaño relativo: S, M, L. Cada fase termina con algo ejecutable. **Las fases 0 
 - [x] **P3-T2** Límites: tamaño de cuerpo, cuotas por workspace y rate limiting.
 - [x] **P3-T3** Tarea programada de limpieza de workspaces inactivos, con test.
 - [x] **P3-T4** Build de producción: Express sirve `web`; Dockerfile multietapa; migraciones al desplegar.
-- [ ] **P3-T5** Despliegue en Railway Free (D15, ADR-0010) con Postgres gestionado, HTTPS y cookies `Secure`.
+- [x] **P3-T5** Despliegue en Railway Free (D15, ADR-0010) con Postgres gestionado, HTTPS y cookies `Secure`. Demo pública: https://loadline-production.up.railway.app (2026-12-20).
 - [ ] **P3-T6** README: qué es y por qué existe, enlace a la demo, capturas o GIF, cómo ejecutarlo en local, diagrama de arquitectura (Mermaid) y enlaces a `docs/`.
 - [x] **P3-T7** Export JSON del workspace (asignaturas, tareas, disponibilidad) como seguro mientras no haya cuentas: perder la cookie no debe significar perderlo todo sin aviso ni copia.
 - [x] **P3-T8** Logging estructurado mínimo y apagado ordenado del servidor (adelanto parcial de P7-T3): la demo pública necesita poder diagnosticarse desde el primer día.

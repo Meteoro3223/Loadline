@@ -22,14 +22,22 @@ next request. Nothing in the code is Railway-specific — the app only reads
   `index.html` is never cached, client-side routes fall back to the SPA and
   `/api/*` is never captured. `WEB_DIST_PATH` can override the location (the image sets it to
   `/app/web-dist`).
-- `railway.json` pins the Dockerfile builder, the start command, a
-  healthcheck on `/api/v1/health` and restart-on-failure.
+- The service settings live in the Railway panel, not in config-as-code:
+  Railway deprecated `railway.json` for new services, so the builder,
+  healthcheck and watch paths below are panel settings. The image `CMD`
+  already runs the production start script, so no start command is set.
 
 ## Deploying on Railway
 
 1. Create a Railway account (GitHub sign-in is enough; no card for Free).
 2. **New project → Deploy from GitHub repo** and pick this repository.
-   Railway detects `railway.json` and builds the `Dockerfile`.
+   Railway detects the monorepo and creates one service per package
+   (`@loadline/api`, `@loadline/web`) with its own builder — that is not
+   the deployment shape. Keep a single service and configure it in the
+   panel: builder **Dockerfile** with path `/Dockerfile`, root directory
+   empty, no custom build or start command, watch paths `/**`,
+   healthcheck path `/api/v1/health` (timeout 120 s), restart on failure.
+   Delete the extra package service.
 3. In the project, **New → Database → PostgreSQL**. This creates the
    one-click Postgres with a 0.5 GB volume.
 4. On the app service, set variables:
