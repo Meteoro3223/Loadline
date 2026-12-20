@@ -8,6 +8,8 @@ import {
   SESSION_COOKIE_NAME,
   SESSION_MAX_AGE_SECONDS,
 } from "./config/session.js";
+import { createLogger } from "./lib/logger.js";
+import type { Logger } from "./lib/logger.js";
 import { getWorkspaceId } from "./middleware/require-workspace.js";
 import { WorkspaceRepository } from "./repositories/workspace.repository.js";
 import { disconnectTestDatabase, resetDatabase, testPrisma } from "./test/database.js";
@@ -74,7 +76,7 @@ probeRouter.get("/boom", () => {
 });
 
 function createProbeApp(
-  overrides: { secureCookies?: boolean; clock?: () => Date } = {},
+  overrides: { secureCookies?: boolean; clock?: () => Date; logger?: Logger } = {},
 ): ReturnType<typeof createApp> {
   return createApp({
     prisma: testPrisma,
@@ -517,10 +519,11 @@ describe("central error handler", () => {
   });
 
   it("still returns an opaque 500 for an unexpected plain Error", async () => {
-    const log = vi.spyOn(console, "error").mockImplementation(() => {
-      // Asserted below; silenced so the test output stays clean.
+    // P3-T8: the stack goes to the structured server log, never the client.
+    const lines: string[] = [];
+    const app = createProbeApp({
+      logger: createLogger({ write: (line) => lines.push(line) }),
     });
-    const app = createProbeApp();
     const session = await createSession(app);
 
     const res = await request(app)
@@ -532,7 +535,13 @@ describe("central error handler", () => {
       error: { code: "INTERNAL_ERROR", message: "Internal server error" },
     });
     expect(res.text).not.toContain("probe boom");
-    expect(log).toHaveBeenCalledWith("Unhandled API error:", "probe boom");
+    const logged = lines
+      .map(
+        (line) => JSON.parse(line) as { level?: string; msg?: string; err?: { message?: string } },
+      )
+      .find((entry) => entry.msg === "unhandled api error");
+    expect(logged?.level).toBe("error");
+    expect(logged?.err?.message).toBe("probe boom");
     expect(res.headers["cache-control"]).toBe("no-store");
   });
 });

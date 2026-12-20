@@ -10,6 +10,7 @@ import {
   parsePositiveInt,
   parseRateLimitEnabled,
   parseSeedDemoData,
+  parseLogLevel,
   parseTrustProxy,
   parseWorkspaceCleanup,
   parseWebDistPath,
@@ -46,6 +47,7 @@ describe("loadEnv", () => {
       isProduction: false,
       webDistPath: defaultWebDistPath(),
       limits: DEFAULT_API_LIMITS,
+      logLevel: "info",
       workspaceCleanup: DEFAULT_WORKSPACE_CLEANUP,
     });
   });
@@ -58,6 +60,7 @@ describe("loadEnv", () => {
       isProduction: false,
       webDistPath: defaultWebDistPath(),
       limits: DEFAULT_API_LIMITS,
+      logLevel: "info",
       workspaceCleanup: DEFAULT_WORKSPACE_CLEANUP,
     });
   });
@@ -169,6 +172,21 @@ describe("demo limits from the environment (P3-T2)", () => {
     expect(parseRateLimitEnabled(undefined)).toBe(true);
     expect(parseRateLimitEnabled("off")).toBe(false);
     expect(parseApiLimits({ RATE_LIMIT_ENABLED: "false" }).rateLimit).toBe(false);
+  });
+});
+
+describe("parseLogLevel (P3-T8)", () => {
+  it("defaults to info, accepts levels and falls back on typos", () => {
+    expect(parseLogLevel(undefined)).toBe("info");
+    expect(parseLogLevel("debug")).toBe("debug");
+    expect(parseLogLevel("ERROR")).toBe("error");
+    expect(parseLogLevel("verbose")).toBe("info");
+  });
+
+  it("flows through loadEnv", () => {
+    const databaseUrl = "postgresql://loadline:loadline_dev@localhost:5432/loadline_dev";
+    expect(loadEnv({ DATABASE_URL: databaseUrl, LOG_LEVEL: "warn" }).logLevel).toBe("warn");
+    expect(loadEnv({ DATABASE_URL: databaseUrl, LOG_LEVEL: "nope" }).logLevel).toBe("info");
   });
 });
 

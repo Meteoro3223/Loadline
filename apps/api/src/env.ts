@@ -4,6 +4,11 @@ import { DEFAULT_WORKSPACE_CLEANUP } from "./config/cleanup.js";
 import type { WorkspaceCleanupConfig } from "./config/cleanup.js";
 import { DEFAULT_API_LIMITS, resolveApiLimits } from "./config/limits.js";
 import type { ApiLimits, RateLimitConfig } from "./config/limits.js";
+import { parseLogLevel } from "./lib/logger.js";
+import type { LogLevel } from "./lib/logger.js";
+
+export { parseLogLevel };
+export type { LogLevel };
 
 export const DEFAULT_PORT = 4010;
 
@@ -41,6 +46,8 @@ export interface ApiEnv {
   // Demo abuse limits (P3-T2), resolved from the environment with the
   // defaults in `config/limits.ts`.
   limits: ApiLimits;
+  // Structured log verbosity (P3-T8); invalid values fall back to `info`.
+  logLevel: LogLevel;
   // Inactive-workspace cleanup (P3-T3), resolved from the environment with
   // the defaults in `config/cleanup.ts`.
   workspaceCleanup: WorkspaceCleanupConfig;
@@ -178,6 +185,7 @@ export function loadEnv(env: NodeJS.ProcessEnv = process.env): ApiEnv {
     isProduction: env["NODE_ENV"] === "production",
     webDistPath: parseWebDistPath(env["WEB_DIST_PATH"]),
     limits: parseApiLimits(env),
+    logLevel: parseLogLevel(env["LOG_LEVEL"]),
     workspaceCleanup: parseWorkspaceCleanup(env),
   };
 }
