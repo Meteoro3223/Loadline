@@ -399,4 +399,96 @@ describe("study sessions API", () => {
       .expect(200);
     expect(listB.body.sessions).toHaveLength(1);
   });
+
+  it("aggregates estimated vs. real per task and course, closed segments only (P4-T5)", async () => {
+    const now = { value: minutes(0) };
+    const app = createTestApp(now);
+    const cookie = await createSessionCookie(app);
+    const course = await request(app)
+      .post("/api/v1/courses")
+      .set("Cookie", cookie)
+      .send({ name: "Cálculo", code: "MAT-101" })
+      .expect(201);
+    const courseId = course.body.course.id as string;
+    expect(course.body.course).toMatchObject({ estimatedMinutes: 0, workedMinutes: 0 });
+
+    const mkTask = async (estimatedMinutes: number): Promise<string> => {
+      const res = await request(app)
+        .post("/api/v1/tasks")
+        .set("Cookie", cookie)
+        .send({
+          title: "Tarea",
+          courseId,
+          dueAt: "2030-01-10T18:00:00.000Z",
+          estimatedMinutes,
+        })
+        .expect(201);
+      expect(res.body.task.workedMinutes).toBe(0);
+      return res.body.task.id as string;
+    };
+    const taskA = await mkTask(240);
+    const taskB = await mkTask(120);
+
+    // 50 manual minutes on A; a running session on B counts nothing until
+    // it pauses (closed segments only).
+    await request(app)
+      .post(`/api/v1/tasks/${taskA}/sessions/manual`)
+      .set("Cookie", cookie)
+      .send({ minutes: 50 })
+      .expect(201);
+    const started = await request(app)
+      .post(`/api/v1/tasks/${taskB}/sessions/start`)
+      .set("Cookie", cookie)
+      .expect(201);
+    now.value = minutes(30);
+
+    const during = await request(app).get("/api/v1/tasks").set("Cookie", cookie).expect(200);
+    const byId = new Map(
+      (during.body.tasks as { id: string; workedMinutes: number }[]).map((t) => [
+        t.id,
+        t.workedMinutes,
+      ]),
+    );
+    expect(byId.get(taskA)).toBe(50);
+    expect(byId.get(taskB)).toBe(0);
+
+    await request(app)
+      .post(`/api/v1/sessions/${started.body.session.id as string}/pause`)
+      .set("Cookie", cookie)
+      .expect(200);
+
+    const detail = await request(app)
+      .get(`/api/v1/tasks/${taskB}`)
+      .set("Cookie", cookie)
+      .expect(200);
+    expect(detail.body.task).toMatchObject({ estimatedMinutes: 120, workedMinutes: 30 });
+
+    const today = await request(app).get("/api/v1/today").set("Cookie", cookie).expect(200);
+    const todayWorked = new Map(
+      (today.body.items as { task: { id: string; workedMinutes: number } }[]).map((item) => [
+        item.task.id,
+        item.task.workedMinutes,
+      ]),
+    );
+    expect(todayWorked.get(taskA)).toBe(50);
+    expect(todayWorked.get(taskB)).toBe(30);
+
+    const courses = await request(app).get("/api/v1/courses").set("Cookie", cookie).expect(200);
+    expect(courses.body.courses).toHaveLength(1);
+    expect(courses.body.courses[0]).toMatchObject({
+      id: courseId,
+      estimatedMinutes: 360,
+      workedMinutes: 80,
+    });
+
+    // Isolation: another workspace sees none of these totals.
+    const cookieB = await createSessionCookie(app);
+    const foreignCourses = await request(app)
+      .get("/api/v1/courses")
+      .set("Cookie", cookieB)
+      .expect(200);
+    expect(foreignCourses.body.courses).toEqual([]);
+    const foreignTasks = await request(app).get("/api/v1/tasks").set("Cookie", cookieB).expect(200);
+    expect(foreignTasks.body.tasks).toEqual([]);
+  });
 });
