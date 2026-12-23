@@ -1,3 +1,4 @@
+import { Prisma } from "@prisma/client";
 import type { PrismaClient } from "@prisma/client";
 import type { SessionStatus } from "@loadline/shared";
 
@@ -18,7 +19,7 @@ export interface StudySessionRecord {
   segments: SessionSegmentRecord[];
 }
 
-const SESSION_SELECT = {
+const SESSION_SELECT = Prisma.validator<Prisma.StudySessionSelect>()({
   id: true,
   workspaceId: true,
   taskId: true,
@@ -30,7 +31,7 @@ const SESSION_SELECT = {
     select: { id: true, startedAt: true, endedAt: true },
     orderBy: [{ startedAt: "asc" }, { id: "asc" }],
   },
-} as const;
+});
 
 interface SessionRow {
   id: string;
