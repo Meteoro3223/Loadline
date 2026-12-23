@@ -22,6 +22,7 @@ import type {
 } from "@loadline/shared";
 import { z } from "zod";
 import { filenameFromContentDisposition } from "../lib/download.js";
+import type { StudySession } from "../lib/session-timer.js";
 
 // Typed API client (P2-T7). Every response is parsed with the shared Zod
 // schemas, so a contract drift between api and web fails loudly here instead
@@ -149,6 +150,66 @@ async function request<T>(
 
 function jsonBody(value: unknown): string {
   return JSON.stringify(value);
+}
+
+// Study sessions (P4-T4). The session DTO is not in @loadline/shared yet
+// (the API lands in a parallel branch), so the contract is declared here.
+// Objects are intentionally not strict: additive server fields must not
+// break the timer. The active-session payload carries the task title for
+// the fixed bar; both spellings are accepted and normalised.
+const sessionSegmentSchema = z.object({
+  startedAt: z.iso.datetime(),
+  endedAt: z.iso.datetime().nullable(),
+});
+
+const studySessionSchema = z.object({
+  id: z.string(),
+  taskId: z.string(),
+  status: z.enum(["ACTIVE", "PAUSED", "COMPLETED"]),
+  startedAt: z.iso.datetime(),
+  endedAt: z.iso.datetime().nullable(),
+  workedMinutes: z.number().int().min(0),
+  segments: z.array(sessionSegmentSchema).default([]),
+});
+
+export type StudySessionDto = StudySession;
+
+export interface ActiveSessionDto {
+  session: StudySessionDto;
+  taskTitle: string | null;
+}
+
+const sessionResponseSchema = z.object({ session: studySessionSchema });
+const stopSessionResponseSchema = z.object({
+  session: studySessionSchema,
+  task: taskDtoSchema,
+});
+const manualSessionResponseSchema = z.object({
+  session: studySessionSchema,
+  task: taskDtoSchema.optional(),
+});
+const activeSessionResponseSchema = z.object({
+  session: studySessionSchema
+    .extend({
+      taskTitle: z.string().optional(),
+      title: z.string().optional(),
+    })
+    .nullable(),
+});
+const sessionListSchema = z.object({ sessions: z.array(studySessionSchema) });
+
+export interface StopSessionRequest {
+  remainingMinutes?: number;
+}
+
+export interface ManualSessionRequest {
+  minutes: number;
+  remainingMinutes?: number;
+}
+
+export interface StopSessionResult {
+  session: StudySessionDto;
+  task: TaskDto;
 }
 
 const courseListSchema = z.strictObject({ courses: z.array(courseDtoSchema) });
@@ -336,6 +397,79 @@ export const api = {
         "loadline-export.json",
       ),
     };
+  },
+
+  // --- Study sessions (P4-T4) -------------------------------------------
+  // The session lives in the database: starting, pausing and stopping are
+  // server transitions, so the timer survives reloads and devices. Only
+  // one session may be open per workspace (409 SESSION_ALREADY_ACTIVE).
+
+  async startSession(taskId: string, options: RequestOptions = {}): Promise<StudySessionDto> {
+    const { session } = await request(`/tasks/${taskId}/sessions/start`, sessionResponseSchema, {
+      method: "POST",
+      signal: options.signal,
+    });
+    return session;
+  },
+
+  async pauseSession(sessionId: string, options: RequestOptions = {}): Promise<StudySessionDto> {
+    const { session } = await request(`/sessions/${sessionId}/pause`, sessionResponseSchema, {
+      method: "POST",
+      signal: options.signal,
+    });
+    return session;
+  },
+
+  async resumeSession(sessionId: string, options: RequestOptions = {}): Promise<StudySessionDto> {
+    const { session } = await request(`/sessions/${sessionId}/resume`, sessionResponseSchema, {
+      method: "POST",
+      signal: options.signal,
+    });
+    return session;
+  },
+
+  // Without remainingMinutes the server applies its own proposal
+  // max(0, remaining − worked); the UI sends the value only when edited.
+  stopSession(
+    sessionId: string,
+    input: StopSessionRequest = {},
+    options: RequestOptions = {},
+  ): Promise<StopSessionResult> {
+    return request(`/sessions/${sessionId}/stop`, stopSessionResponseSchema, {
+      method: "POST",
+      body: jsonBody(input),
+      signal: options.signal,
+    });
+  },
+
+  async addManualSession(
+    taskId: string,
+    input: ManualSessionRequest,
+    options: RequestOptions = {},
+  ): Promise<{ session: StudySessionDto; task?: TaskDto }> {
+    return request(`/tasks/${taskId}/sessions/manual`, manualSessionResponseSchema, {
+      method: "POST",
+      body: jsonBody(input),
+      signal: options.signal,
+    });
+  },
+
+  async getActiveSession(options: RequestOptions = {}): Promise<ActiveSessionDto | null> {
+    const { session } = await request("/sessions/active", activeSessionResponseSchema, {
+      signal: options.signal,
+    });
+    if (session === null) {
+      return null;
+    }
+    const { taskTitle, title, ...rest } = session;
+    return { session: rest, taskTitle: taskTitle ?? title ?? null };
+  },
+
+  async listTaskSessions(taskId: string, options: RequestOptions = {}): Promise<StudySessionDto[]> {
+    const { sessions } = await request(`/tasks/${taskId}/sessions`, sessionListSchema, {
+      signal: options.signal,
+    });
+    return sessions;
   },
 
   // Wipes this workspace and re-seeds the example data (P3-T1). The server
