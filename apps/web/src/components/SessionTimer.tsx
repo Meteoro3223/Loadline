@@ -798,7 +798,6 @@ function StopDialog({
 }): React.JSX.Element {
   const proposal = proposedRemainingMinutes(remainingMinutes, workedMinutes);
   const [value, setValue] = useState(String(proposal));
-  const edited = value !== String(proposal);
   const parsed = /^\d+$/.test(value.trim()) ? Number(value) : null;
 
   return (
@@ -807,9 +806,10 @@ function StopDialog({
         onSubmit={(event) => {
           event.preventDefault();
           if (parsed !== null) {
-            // Untouched proposal: let the server apply its own, computed
-            // from the exact worked time at stop.
-            onConfirm(edited ? parsed : undefined);
+            // Always send the confirmed figure: the proposal rounds worked
+            // time up to whole minutes, so the server's own proposal could
+            // differ by a minute from what the person just approved.
+            onConfirm(parsed);
           }
         }}
       >
@@ -857,7 +857,6 @@ function ManualDialog({
   const proposal = proposedRemainingMinutes(task.remainingMinutes, minutes ?? 0);
   const [remainingValue, setRemainingValue] = useState<string | null>(null);
   const shownRemaining = remainingValue ?? String(proposal);
-  const edited = remainingValue !== null && remainingValue !== String(proposal);
   const parsedRemaining = /^\d+$/.test(shownRemaining.trim()) ? Number(shownRemaining) : null;
   const minutesId = useId();
 
@@ -867,7 +866,7 @@ function ManualDialog({
         onSubmit={(event) => {
           event.preventDefault();
           if (minutes !== null && parsedRemaining !== null) {
-            onConfirm(minutes, edited ? parsedRemaining : undefined);
+            onConfirm(minutes, parsedRemaining);
           }
         }}
       >

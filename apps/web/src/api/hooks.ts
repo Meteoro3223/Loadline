@@ -242,8 +242,10 @@ export function useStartSession(): UseMutationResult<StudySessionDto, Error, str
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (taskId: string) => api.startSession(taskId),
-    onSuccess: async () => {
-      await invalidateSessionState(queryClient);
+    onSuccess: () => {
+      // Not awaited: the mode picker should close as soon as the session
+      // exists, not after every refetch lands.
+      void invalidateSessionState(queryClient);
     },
   });
 }
