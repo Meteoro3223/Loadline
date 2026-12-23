@@ -196,6 +196,62 @@ describe("api client", () => {
     expect(failure).toBeInstanceOf(ApiClientError);
     expect((failure as ApiClientError).code).toBe("INVALID_RESPONSE");
   });
+  it("starts a study session and parses the server segments", async () => {
+    const session = {
+      id: "session-1",
+      taskId: COURSE_ID,
+      status: "ACTIVE",
+      startedAt: "2026-12-23T17:00:00.000Z",
+      endedAt: null,
+      workedMinutes: 0,
+      segments: [{ startedAt: "2026-12-23T17:00:00.000Z", endedAt: null }],
+    };
+    const fetchMock = mockFetch(jsonResponse(201, { session }));
+
+    await expect(api.startSession(COURSE_ID)).resolves.toEqual(session);
+    expect(fetchMock).toHaveBeenCalledWith(
+      `/api/v1/tasks/${COURSE_ID}/sessions/start`,
+      expect.objectContaining({ method: "POST", credentials: "same-origin" }),
+    );
+  });
+
+  it("normalises the active session title and accepts none", async () => {
+    mockFetch(
+      jsonResponse(200, {
+        session: {
+          id: "session-1",
+          taskId: COURSE_ID,
+          title: "Práctica",
+          status: "PAUSED",
+          startedAt: "2026-12-23T17:00:00.000Z",
+          endedAt: null,
+          workedMinutes: 25,
+          segments: [
+            { startedAt: "2026-12-23T17:00:00.000Z", endedAt: "2026-12-23T17:25:00.000Z" },
+          ],
+        },
+      }),
+    );
+    const active = await api.getActiveSession();
+    expect(active?.taskTitle).toBe("Práctica");
+    expect(active?.session.workedMinutes).toBe(25);
+
+    mockFetch(jsonResponse(200, { session: null }));
+    await expect(api.getActiveSession()).resolves.toBeNull();
+  });
+
+  it("surfaces SESSION_ALREADY_ACTIVE as a typed error", async () => {
+    mockFetch(
+      jsonResponse(409, {
+        error: { code: "SESSION_ALREADY_ACTIVE", message: "A session is already active" },
+      }),
+    );
+    const failure = await api.startSession(COURSE_ID).catch((error: unknown) => error);
+    expect(failure).toBeInstanceOf(ApiClientError);
+    expect((failure as ApiClientError).code).toBe("SESSION_ALREADY_ACTIVE");
+    expect((failure as ApiClientError).status).toBe(409);
+  });
+
   it("posts the demo reset and parses the counts", async () => {
     const fetchMock = mockFetch(jsonResponse(200, { demo: { courses: 3, tasks: 7 } }));
 

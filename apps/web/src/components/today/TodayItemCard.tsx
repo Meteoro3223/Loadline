@@ -2,6 +2,8 @@ import { useId, useState } from "react";
 import type { CourseDto, TodayItemDto, TodayTier } from "@loadline/shared";
 import { useCompleteTask } from "../../api/hooks.js";
 import { COPY } from "../../copy.js";
+import { SessionTaskActions } from "../SessionTimer.js";
+import { secondaryButtonClass } from "../ui.js";
 import {
   formatDaysUntilDue,
   formatDecimal,
@@ -110,11 +112,12 @@ export function TodayItemCard({ item, course, timezone }: TodayItemCardProps): R
           ) : null}
 
           <div className="mt-4 flex flex-wrap items-center gap-2">
+            <SessionTaskActions task={task} startPrimary />
             <button
               type="button"
               onClick={() => complete.mutate(task.id)}
               disabled={complete.isPending}
-              className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-on-primary hover:bg-accent-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60"
+              className={secondaryButtonClass}
             >
               {complete.isPending ? COPY.todayCompleting : COPY.todayComplete}
             </button>

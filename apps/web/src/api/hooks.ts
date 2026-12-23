@@ -9,11 +9,16 @@ import type {
 } from "@loadline/shared";
 import { api } from "./client.js";
 import type {
+  ActiveSessionDto,
   CreateCourseRequest,
   CreateTaskRequest,
   HealthDto,
   ListCoursesRequest,
   ListTasksRequest,
+  ManualSessionRequest,
+  StopSessionRequest,
+  StopSessionResult,
+  StudySessionDto,
   UpdateAvailabilityRequest,
   UpdateCourseRequest,
   UpdateTaskRequest,
@@ -36,6 +41,8 @@ export const queryKeys = {
   task: (id: string) => ["task", id] as const,
   availability: ["availability"] as const,
   today: ["today"] as const,
+  activeSession: ["sessions", "active"] as const,
+  taskSessions: (taskId: string) => ["sessions", "task", taskId] as const,
 };
 
 // Any task or availability change can reorder the Today ranking, so those
@@ -121,10 +128,11 @@ export function useTasks(filters: ListTasksRequest = {}): UseQueryResult<TaskDto
   });
 }
 
-export function useTask(id: string): UseQueryResult<TaskDto> {
+export function useTask(id: string, enabled = true): UseQueryResult<TaskDto> {
   return useQuery({
     queryKey: queryKeys.task(id),
     queryFn: ({ signal }) => api.getTask(id, { signal }),
+    enabled: enabled && id !== "",
   });
 }
 
@@ -209,6 +217,99 @@ export function useToday(): UseQueryResult<TodayDto> {
   });
 }
 
+// --- Study sessions (P4-T4) -------------------------------------------------
+// The open session is server state: fetched on load so the timer bar
+// reappears after a reload, and re-anchored on every transition response.
+
+export function useActiveSession(enabled: boolean): UseQueryResult<ActiveSessionDto | null> {
+  return useQuery({
+    queryKey: queryKeys.activeSession,
+    queryFn: ({ signal }) => api.getActiveSession({ signal }),
+    enabled,
+    staleTime: 0,
+  });
+}
+
+async function invalidateSessionState(
+  queryClient: ReturnType<typeof useQueryClient>,
+): Promise<void> {
+  await queryClient.invalidateQueries({ queryKey: queryKeys.activeSession });
+  await queryClient.invalidateQueries({ queryKey: queryKeys.tasksAll });
+  await invalidateToday(queryClient);
+}
+
+export function useStartSession(): UseMutationResult<StudySessionDto, Error, string> {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (taskId: string) => api.startSession(taskId),
+    onSuccess: async () => {
+      await invalidateSessionState(queryClient);
+    },
+  });
+}
+
+export function usePauseSession(): UseMutationResult<StudySessionDto, Error, string> {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (sessionId: string) => api.pauseSession(sessionId),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: queryKeys.activeSession });
+    },
+  });
+}
+
+export function useResumeSession(): UseMutationResult<StudySessionDto, Error, string> {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (sessionId: string) => api.resumeSession(sessionId),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: queryKeys.activeSession });
+    },
+  });
+}
+
+export interface StopSessionVariables {
+  sessionId: string;
+  input: StopSessionRequest;
+}
+
+export function useStopSession(): UseMutationResult<
+  StopSessionResult,
+  Error,
+  StopSessionVariables
+> {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ sessionId, input }: StopSessionVariables) => api.stopSession(sessionId, input),
+    onSuccess: async (result) => {
+      queryClient.setQueryData(queryKeys.task(result.task.id), result.task);
+      await invalidateSessionState(queryClient);
+    },
+  });
+}
+
+export interface ManualSessionVariables {
+  taskId: string;
+  input: ManualSessionRequest;
+}
+
+export function useManualSession(): UseMutationResult<
+  { session: StudySessionDto; task?: TaskDto },
+  Error,
+  ManualSessionVariables
+> {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ taskId, input }: ManualSessionVariables) => api.addManualSession(taskId, input),
+    onSuccess: async (result) => {
+      if (result.task !== undefined) {
+        queryClient.setQueryData(queryKeys.task(result.task.id), result.task);
+      }
+      await invalidateSessionState(queryClient);
+    },
+  });
+}
+
 // Restoring the demo replaces every workspace row, so all cached courses,
 // tasks, availability and the ranking are stale. Individual task entries are
 // dropped outright: their ids no longer exist server-side.
@@ -223,6 +324,7 @@ export function useResetDemo(): UseMutationResult<DemoResetResponseDto, Error, v
       await queryClient.invalidateQueries({ queryKey: queryKeys.coursesAll });
       await queryClient.invalidateQueries({ queryKey: queryKeys.tasksAll });
       await queryClient.invalidateQueries({ queryKey: queryKeys.availability });
+      await queryClient.invalidateQueries({ queryKey: queryKeys.activeSession });
       await invalidateToday(queryClient);
     },
   });

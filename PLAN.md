@@ -335,7 +335,7 @@ Recorte aprobado por Bryan (2026-12-23, D17): sesiones = tramos de trabajo limpi
 - [x] **P4-T1** Modelo `StudySession` + segmentos, migración y API (`start`, `pause`, `resume`, `stop`, `manual`, `active`, `list`). Solo una sesión abierta por workspace (409 `SESSION_ALREADY_ACTIVE` con la sesión en el error; índice único parcial en BD). Contrato en `docs/study-sessions.md`.
 - [x] **P4-T2** Sesiones huérfanas: tramo abierto más de 12 h (`SESSION_MAX_SEGMENT_MINUTES`) se cierra con ese tope al leer/operar y la sesión queda en pausa, sin perder ni inflar tiempo; iniciar otra nunca cierra la anterior en silencio. Pausar cierra el tramo, reanudar abre uno nuevo.
 - [x] **P4-T3** Al finalizar una sesión se propone nuevo `remainingMinutes` (`max(0, restante − trabajado)`); sin cuerpo se aplica la propuesta y con `remainingMinutes` la persona lo confirma o corrige. Llegar a cero no completa la tarea.
-- [ ] **P4-T4** Web: temporizador cuya sesión activa **vive en la base de datos**, no solo en el cliente; sobrevive a recargas.
+- [x] **P4-T4** Web: temporizador cuya sesión activa **vive en la base de datos**, no solo en el cliente; sobrevive a recargas. Tres modos de presentación (libre, bloque con objetivo y pomodoro con descansos que pausan la sesión en el servidor; los descansos no cuentan como trabajados), propuesta de restante al parar confirmable con un toque y registro manual.
 - [ ] **P4-T5** Estimado vs. real por tarea y por asignatura.
 - [ ] **P4-T6** Tests: sesiones interrumpidas, inicios concurrentes y aislamiento de workspace.
 
