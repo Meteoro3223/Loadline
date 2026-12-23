@@ -1,6 +1,7 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { DEFAULT_WORKSPACE_CLEANUP } from "./config/cleanup.js";
+import { DEFAULT_SESSION_MAX_SEGMENT_MINUTES } from "./config/sessions.js";
 import type { WorkspaceCleanupConfig } from "./config/cleanup.js";
 import { DEFAULT_API_LIMITS, resolveApiLimits } from "./config/limits.js";
 import type { ApiLimits, RateLimitConfig } from "./config/limits.js";
@@ -51,6 +52,9 @@ export interface ApiEnv {
   // Inactive-workspace cleanup (P3-T3), resolved from the environment with
   // the defaults in `config/cleanup.ts`.
   workspaceCleanup: WorkspaceCleanupConfig;
+  // Orphan-session cap (P4-T2): an open work segment longer than this many
+  // minutes is closed at the cap on next access. See `config/sessions.ts`.
+  sessionMaxSegmentMinutes: number;
 }
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -187,5 +191,9 @@ export function loadEnv(env: NodeJS.ProcessEnv = process.env): ApiEnv {
     limits: parseApiLimits(env),
     logLevel: parseLogLevel(env["LOG_LEVEL"]),
     workspaceCleanup: parseWorkspaceCleanup(env),
+    sessionMaxSegmentMinutes: parsePositiveInt(
+      env["SESSION_MAX_SEGMENT_MINUTES"],
+      DEFAULT_SESSION_MAX_SEGMENT_MINUTES,
+    ),
   };
 }

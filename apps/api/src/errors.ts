@@ -77,6 +77,16 @@ export class QuotaExceededError extends ApiError {
   }
 }
 
+// State conflict (P4-T1): the request is well-formed but the resource is in
+// the wrong state for it, e.g. starting a session while one is already open
+// (`SESSION_ALREADY_ACTIVE`, with the open session DTO in `details.session`
+// so the client can show what is running) or pausing a paused session.
+export class ConflictError extends ApiError {
+  constructor(code: string, message: string, details?: unknown) {
+    super(409, code, message, details);
+  }
+}
+
 // Rate limit hit (P3-T2). The central handler turns `retryAfterSeconds`
 // into the `Retry-After` header.
 export class RateLimitError extends ApiError {

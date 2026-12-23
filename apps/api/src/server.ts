@@ -26,6 +26,7 @@ const app = createApp({
   seedDemoData: env.seedDemoData,
   webDistPath: env.isProduction ? env.webDistPath : undefined,
   limits: env.limits,
+  sessionMaxSegmentMinutes: env.sessionMaxSegmentMinutes,
   logger,
 });
 

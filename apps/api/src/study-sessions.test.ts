@@ -1,0 +1,201 @@
+import request from "supertest";
+import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { createApp } from "./app.js";
+import { SESSION_COOKIE_NAME } from "./config/session.js";
+import { disconnectTestDatabase, resetDatabase, testPrisma } from "./test/database.js";
+
+// Integration tests (P4-T1..T3, P4-T6 groundwork): real Postgres in CI.
+// The injected clock is mutable so timer flows never sleep.
+const T0 = new Date("2030-01-01T09:00:00.000Z");
+const MISSING_ID = "00000000-0000-4000-8000-000000000000";
+const minutes = (n: number): Date => new Date(T0.getTime() + n * 60_000);
+
+type App = ReturnType<typeof createApp>;
+
+function createTestApp(now: { value: Date }): App {
+  return createApp({ prisma: testPrisma, clock: () => now.value });
+}
+
+async function createSessionCookie(app: App): Promise<string> {
+  const res = await request(app).post("/api/v1/workspace/session").expect(200);
+  const [header] = res.get("Set-Cookie") ?? [];
+  const pair = header?.split(";")[0];
+  const cookie = pair?.slice(pair.indexOf("=") + 1);
+  if (cookie === undefined || cookie === "") {
+    throw new Error("Expected POST /workspace/session to set a session cookie");
+  }
+  return `${SESSION_COOKIE_NAME}=${cookie}`;
+}
+
+async function createTask(app: App, cookie: string): Promise<string> {
+  const res = await request(app)
+    .post("/api/v1/tasks")
+    .set("Cookie", cookie)
+    .send({ title: "Práctica", dueAt: "2030-01-10T18:00:00.000Z", estimatedMinutes: 240 })
+    .expect(201);
+  return res.body.task.id as string;
+}
+
+beforeEach(async () => {
+  await resetDatabase();
+});
+
+afterAll(async () => {
+  await disconnectTestDatabase();
+});
+
+describe("study sessions API", () => {
+  it("runs start → pause → resume → stop and updates remaining by proposal", async () => {
+    const now = { value: minutes(0) };
+    const app = createTestApp(now);
+    const cookie = await createSessionCookie(app);
+    const taskId = await createTask(app, cookie);
+
+    const started = await request(app)
+      .post(`/api/v1/tasks/${taskId}/sessions/start`)
+      .set("Cookie", cookie)
+      .expect(201);
+    expect(started.body.session).toMatchObject({
+      taskId,
+      taskTitle: "Práctica",
+      status: "ACTIVE",
+      workedMinutes: 0,
+      endedAt: null,
+    });
+    expect(started.body.session).not.toHaveProperty("workspaceId");
+    const sessionId = started.body.session.id as string;
+
+    const active = await request(app)
+      .get("/api/v1/sessions/active")
+      .set("Cookie", cookie)
+      .expect(200);
+    expect(active.body.session.id).toBe(sessionId);
+
+    now.value = minutes(25);
+    const paused = await request(app)
+      .post(`/api/v1/sessions/${sessionId}/pause`)
+      .set("Cookie", cookie)
+      .expect(200);
+    expect(paused.body.session).toMatchObject({ status: "PAUSED", workedMinutes: 25 });
+
+    now.value = minutes(40);
+    await request(app)
+      .post(`/api/v1/sessions/${sessionId}/resume`)
+      .set("Cookie", cookie)
+      .expect(200);
+
+    now.value = minutes(65);
+    const stopped = await request(app)
+      .post(`/api/v1/sessions/${sessionId}/stop`)
+      .set("Cookie", cookie)
+      .send({})
+      .expect(200);
+    expect(stopped.body.session).toMatchObject({ status: "COMPLETED", workedMinutes: 50 });
+    expect(stopped.body.session.segments).toHaveLength(2);
+    expect(stopped.body.task.remainingMinutes).toBe(190);
+
+    const after = await request(app)
+      .get("/api/v1/sessions/active")
+      .set("Cookie", cookie)
+      .expect(200);
+    expect(after.body.session).toBeNull();
+
+    const list = await request(app)
+      .get(`/api/v1/tasks/${taskId}/sessions`)
+      .set("Cookie", cookie)
+      .expect(200);
+    expect(list.body.sessions).toHaveLength(1);
+    expect(list.body.sessions[0].workedMinutes).toBe(50);
+  });
+
+  it("409 SESSION_ALREADY_ACTIVE carries the open session; concurrent starts yield one", async () => {
+    const now = { value: minutes(0) };
+    const app = createTestApp(now);
+    const cookie = await createSessionCookie(app);
+    const taskId = await createTask(app, cookie);
+    const otherTaskId = await createTask(app, cookie);
+
+    const [a, b] = await Promise.all([
+      request(app).post(`/api/v1/tasks/${taskId}/sessions/start`).set("Cookie", cookie),
+      request(app).post(`/api/v1/tasks/${otherTaskId}/sessions/start`).set("Cookie", cookie),
+    ]);
+    const statuses = [a.status, b.status].sort();
+    expect(statuses).toEqual([201, 409]);
+    const conflict = a.status === 409 ? a : b;
+    expect(conflict.body.error.code).toBe("SESSION_ALREADY_ACTIVE");
+    expect(conflict.body.error.details.session.status).toBe("ACTIVE");
+    expect(conflict.body.error.details.session.id).toEqual(expect.any(String));
+  });
+
+  it("manual entry closes a session ending now and honours corrected remaining", async () => {
+    const now = { value: minutes(100) };
+    const app = createTestApp(now);
+    const cookie = await createSessionCookie(app);
+    const taskId = await createTask(app, cookie);
+
+    const res = await request(app)
+      .post(`/api/v1/tasks/${taskId}/sessions/manual`)
+      .set("Cookie", cookie)
+      .send({ minutes: 45, remainingMinutes: 120 })
+      .expect(201);
+    expect(res.body.session).toMatchObject({ status: "COMPLETED", workedMinutes: 45 });
+    expect(res.body.task.remainingMinutes).toBe(120);
+  });
+
+  it("caps an orphaned segment at 12 h on read and leaves it paused", async () => {
+    const now = { value: minutes(0) };
+    const app = createTestApp(now);
+    const cookie = await createSessionCookie(app);
+    const taskId = await createTask(app, cookie);
+    await request(app)
+      .post(`/api/v1/tasks/${taskId}/sessions/start`)
+      .set("Cookie", cookie)
+      .expect(201);
+
+    now.value = minutes(60 * 30);
+    const active = await request(app)
+      .get("/api/v1/sessions/active")
+      .set("Cookie", cookie)
+      .expect(200);
+    expect(active.body.session.status).toBe("PAUSED");
+    expect(active.body.session.workedMinutes).toBe(720);
+  });
+
+  it("isolates workspaces: foreign task/session ids are 404, active is null", async () => {
+    const now = { value: minutes(0) };
+    const app = createTestApp(now);
+    const cookieA = await createSessionCookie(app);
+    const cookieB = await createSessionCookie(app);
+    const taskId = await createTask(app, cookieA);
+    const started = await request(app)
+      .post(`/api/v1/tasks/${taskId}/sessions/start`)
+      .set("Cookie", cookieA)
+      .expect(201);
+    const sessionId = started.body.session.id as string;
+
+    await request(app)
+      .post(`/api/v1/tasks/${taskId}/sessions/start`)
+      .set("Cookie", cookieB)
+      .expect(404);
+    await request(app)
+      .post(`/api/v1/sessions/${sessionId}/pause`)
+      .set("Cookie", cookieB)
+      .expect(404);
+    await request(app)
+      .post(`/api/v1/sessions/${sessionId}/stop`)
+      .set("Cookie", cookieB)
+      .send({})
+      .expect(404);
+    await request(app).get(`/api/v1/tasks/${taskId}/sessions`).set("Cookie", cookieB).expect(404);
+    const activeB = await request(app)
+      .get("/api/v1/sessions/active")
+      .set("Cookie", cookieB)
+      .expect(200);
+    expect(activeB.body.session).toBeNull();
+
+    await request(app)
+      .post(`/api/v1/tasks/${MISSING_ID}/sessions/start`)
+      .set("Cookie", cookieA)
+      .expect(404);
+  });
+});

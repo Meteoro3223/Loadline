@@ -16,7 +16,11 @@ erDiagram
     Workspace ||--o{ Course : owns
     Workspace ||--o{ Task : owns
     Workspace ||--o{ Availability : owns
+    Workspace ||--o{ StudySession : owns
+    Workspace ||--o{ StudySegment : owns
     Course ||--o{ Task : groups
+    Task ||--o{ StudySession : records
+    StudySession ||--o{ StudySegment : contains
 
     Workspace {
         string id PK
@@ -118,13 +122,35 @@ Weekly capacity per ISO weekday. A workspace has at most one row per weekday.
 | `weekday`     | `INTEGER` | no   | —               | 1 = Monday … 7 = Sunday (ISO)      |
 | `minutes`     | `INTEGER` | no   | —               | Available minutes for that weekday |
 
+### `StudySession` and `StudySegment`
+
+A study session is a clean record of work segments on one task (P4-T1, D17):
+timer presentation modes live in the client and are not stored. Pausing
+closes the current segment; resuming opens a new one. At most one session
+per workspace is non-`COMPLETED`, and at most one segment per session is
+open (`endedAt IS NULL`); both are hand-written partial unique indexes in
+the migration. The API contract lives in `docs/study-sessions.md`.
+
+| Column        | Type            | Null | Notes                             |
+| ------------- | --------------- | ---- | --------------------------------- |
+| `id`          | `TEXT`          | no   | Primary key                       |
+| `workspaceId` | `TEXT`          | no   | FK to `Workspace.id`, cascade     |
+| `taskId`      | `TEXT`          | no   | FK to `Task.id`, cascade          |
+| `status`      | `SessionStatus` | no   | `ACTIVE`, `PAUSED` or `COMPLETED` |
+| `startedAt`   | `TIMESTAMPTZ`   | no   | Session start                     |
+| `endedAt`     | `TIMESTAMPTZ`   | yes  | Set when completed                |
+
+`StudySegment` carries `id`, `workspaceId`, `sessionId`, `startedAt` and a
+nullable `endedAt` (null while the segment is open).
+
 ### Enums
 
-| Enum         | Values                                            |
-| ------------ | ------------------------------------------------- |
-| `TaskType`   | `ASSIGNMENT`, `PROJECT`, `EXAM`, `STUDY`, `OTHER` |
-| `Importance` | `LOW`, `MEDIUM`, `HIGH`                           |
-| `TaskStatus` | `TODO`, `IN_PROGRESS`, `DONE`                     |
+| Enum            | Values                                            |
+| --------------- | ------------------------------------------------- |
+| `TaskType`      | `ASSIGNMENT`, `PROJECT`, `EXAM`, `STUDY`, `OTHER` |
+| `Importance`    | `LOW`, `MEDIUM`, `HIGH`                           |
+| `TaskStatus`    | `TODO`, `IN_PROGRESS`, `DONE`                     |
+| `SessionStatus` | `ACTIVE`, `PAUSED`, `COMPLETED`                   |
 
 ## Constraints, foreign keys and indexes
 
@@ -165,8 +191,9 @@ their names.
   IANA name with a `Europe/Madrid` default; Zod validation arrives in P2
   validation schemas, before any row is written. Calendar-day arithmetic in
   `packages/core` receives the timezone and enforces the engine rules.
-- **No session tables yet.** `StudySession` and `SessionSource` are deliberately
-  absent; they arrive in P4-T1. Adding them later is an additive migration.
+- **Sessions store work only.** Timer modes and breaks are client
+  presentation (D17); the database keeps segments of actual work so phases 5
+  and 7 can consume clean history.
 - **Deleting a workspace is a full cleanup.** Courses, tasks and availability
   cascade with the workspace. Deleting a course keeps its tasks and clears their
   `courseId`, so no task is lost by accident.

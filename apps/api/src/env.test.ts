@@ -49,6 +49,7 @@ describe("loadEnv", () => {
       limits: DEFAULT_API_LIMITS,
       logLevel: "info",
       workspaceCleanup: DEFAULT_WORKSPACE_CLEANUP,
+      sessionMaxSegmentMinutes: 720,
     });
   });
 
@@ -62,6 +63,7 @@ describe("loadEnv", () => {
       limits: DEFAULT_API_LIMITS,
       logLevel: "info",
       workspaceCleanup: DEFAULT_WORKSPACE_CLEANUP,
+      sessionMaxSegmentMinutes: 720,
     });
   });
 
