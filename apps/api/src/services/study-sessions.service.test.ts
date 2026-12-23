@@ -29,6 +29,7 @@ function makeTask(overrides: Partial<TaskRecord> = {}): TaskRecord {
     importance: "HIGH",
     estimatedMinutes: 240,
     remainingMinutes: 240,
+    workedMinutes: 0,
     status: "TODO",
     completedAt: null,
     createdAt: T0,

@@ -1,4 +1,4 @@
-# Study sessions API (P4-T1..T3)
+# Study sessions API (P4-T1..T3, P4-T5)
 
 A study session is a clean record of work segments on one task. How the
 client presents the timer — free-running, a target block the user picks, or
@@ -69,3 +69,23 @@ are summed before flooring). Shared Zod schemas live in
   reopen the task first.
 - **Isolation.** A task or session from another workspace is
   indistinguishable from a missing one (`404 NOT_FOUND`).
+
+## Estimated vs. real (P4-T5)
+
+No separate endpoint: the figures ride on the DTOs the web already loads,
+aggregated server-side in one query per page (no N+1):
+
+- **Task DTO** (`GET /tasks`, `GET /tasks/:id`, the task inside `GET /today`,
+  and the task returned by stop/manual) gains `workedMinutes`: real time
+  logged against the task, next to its `estimatedMinutes`.
+- **Course DTO** (`GET /courses`) gains `estimatedMinutes` and
+  `workedMinutes`: totals across the course's tasks.
+
+`workedMinutes` counts **closed segments only** — completed sessions plus
+the closed stretches of the open one. A segment still running does not move
+the figure until it pauses or stops, so lists never tick on their own; the
+live clock stays in the session bar. Partial minutes are summed as seconds
+before flooring, matching the session DTO. Both aggregates are
+workspace-scoped on every table they touch. The web shows
+«Trabajado X de Y estimados» only where `workedMinutes > 0` — no dashboard
+or charts (phase 6) and no automatic estimate adjustment (phase 7).

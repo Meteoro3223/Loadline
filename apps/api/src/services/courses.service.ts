@@ -13,6 +13,8 @@ function toDto(course: CourseRecord): CourseDto {
     code: course.code,
     color: course.color,
     archivedAt: course.archivedAt === null ? null : course.archivedAt.toISOString(),
+    estimatedMinutes: course.estimatedMinutes,
+    workedMinutes: course.workedMinutes,
   };
 }
 

@@ -11,6 +11,7 @@ const TASK = {
   dueAt: "2030-01-09T17:00:00.000Z",
   estimatedMinutes: 500,
   remainingMinutes: 500,
+  workedMinutes: 60,
   status: "TODO",
   completedAt: null,
   createdAt: "2030-01-07T08:00:00.000Z",

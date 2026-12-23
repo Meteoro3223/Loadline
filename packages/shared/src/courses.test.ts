@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  courseDtoSchema,
   createCourseSchema,
   DEFAULT_COURSE_COLOR,
   listCoursesQuerySchema,
@@ -60,5 +61,28 @@ describe("listCoursesQuerySchema", () => {
 
   it("rejects unknown query values", () => {
     expect(listCoursesQuerySchema.safeParse({ archived: "yes" }).success).toBe(false);
+  });
+});
+
+describe("courseDtoSchema time totals (P4-T5)", () => {
+  const dto = {
+    id: "00000000-0000-4000-8000-000000000001",
+    name: "Cálculo",
+    code: "MAT-101",
+    color: "#0e9594",
+    archivedAt: null,
+  };
+
+  it("defaults estimated/worked totals to 0 for older payloads", () => {
+    const parsed = courseDtoSchema.parse(dto);
+    expect(parsed.estimatedMinutes).toBe(0);
+    expect(parsed.workedMinutes).toBe(0);
+  });
+
+  it("accepts totals and rejects negative ones", () => {
+    const parsed = courseDtoSchema.parse({ ...dto, estimatedMinutes: 360, workedMinutes: 80 });
+    expect(parsed.estimatedMinutes).toBe(360);
+    expect(parsed.workedMinutes).toBe(80);
+    expect(courseDtoSchema.safeParse({ ...dto, workedMinutes: -5 }).success).toBe(false);
   });
 });
