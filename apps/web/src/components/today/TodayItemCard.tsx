@@ -4,6 +4,7 @@ import { useCompleteTask } from "../../api/hooks.js";
 import { COPY } from "../../copy.js";
 import { SessionTaskActions } from "../SessionTimer.js";
 import { secondaryButtonClass } from "../ui.js";
+import { workedVsEstimatedLabel } from "../../lib/estimated-vs-real.js";
 import {
   formatDaysUntilDue,
   formatDecimal,
@@ -38,6 +39,7 @@ export function TodayItemCard({ item, course, timezone }: TodayItemCardProps): R
   const whyId = useId();
   const complete = useCompleteTask();
   const { task } = item;
+  const workedLabel = workedVsEstimatedLabel(task.workedMinutes, task.estimatedMinutes);
 
   return (
     <li className="rounded-xl border border-line bg-surface p-4 sm:p-5">
@@ -87,6 +89,8 @@ export function TodayItemCard({ item, course, timezone }: TodayItemCardProps): R
               <dd className="font-semibold text-ink">{formatPressure(item)}</dd>
             </div>
           </dl>
+
+          {workedLabel !== null ? <p className="mt-1 text-sm text-muted">{workedLabel}</p> : null}
 
           <div
             aria-hidden="true"

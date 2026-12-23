@@ -88,6 +88,10 @@ export const taskDtoSchema = z.strictObject({
   dueAt: z.iso.datetime(),
   estimatedMinutes: z.number().int().min(0),
   remainingMinutes: z.number().int().min(0),
+  // Real time logged against the task (P4-T5): closed study segments only,
+  // so a session still running does not move the figure until it pauses or
+  // stops. Defaults to 0 so payloads from before P4-T5 still parse.
+  workedMinutes: z.number().int().min(0).default(0),
   status: taskStatusSchema,
   completedAt: z.iso.datetime().nullable(),
   createdAt: z.iso.datetime(),

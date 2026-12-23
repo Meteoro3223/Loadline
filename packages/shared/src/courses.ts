@@ -64,6 +64,10 @@ export const courseDtoSchema = z.strictObject({
   code: z.string().nullable(),
   color: z.string(),
   archivedAt: z.iso.datetime().nullable(),
+  // Estimated vs. real totals across the course's tasks (P4-T5), same
+  // closed-segments rule as the task DTO. Default 0 for older payloads.
+  estimatedMinutes: z.number().int().min(0).default(0),
+  workedMinutes: z.number().int().min(0).default(0),
 });
 
 export type CourseDto = z.infer<typeof courseDtoSchema>;

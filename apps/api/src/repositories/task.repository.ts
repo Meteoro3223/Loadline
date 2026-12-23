@@ -1,5 +1,6 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
 import type { TaskImportance, TaskStatus, TaskType } from "@loadline/shared";
+import { workedMinutesByTaskId } from "./worked-time.js";
 
 export interface TaskRecord {
   id: string;
@@ -12,6 +13,9 @@ export interface TaskRecord {
   importance: TaskImportance;
   estimatedMinutes: number;
   remainingMinutes: number;
+  // Real logged time (P4-T5): closed study segments only. Computed by the
+  // repository aggregate, never stored on the task row.
+  workedMinutes: number;
   status: TaskStatus;
   completedAt: Date | null;
   createdAt: Date;
@@ -66,6 +70,21 @@ const TASK_SELECT = {
   createdAt: true,
 } as const;
 
+type TaskRow = Omit<TaskRecord, "workedMinutes">;
+
+async function withWorkedMinutes(
+  prisma: PrismaClient,
+  workspaceId: string,
+  rows: TaskRow[],
+): Promise<TaskRecord[]> {
+  const worked = await workedMinutesByTaskId(
+    prisma,
+    workspaceId,
+    rows.map((row) => row.id),
+  );
+  return rows.map((row) => ({ ...row, workedMinutes: worked.get(row.id) ?? 0 }));
+}
+
 // Pattern for every workspace-owned repository:
 // - `workspaceId` is the mandatory first parameter;
 // - every query includes it in `where`, including update and delete;
@@ -74,7 +93,7 @@ export class TaskRepository {
   constructor(private readonly prisma: PrismaClient) {}
 
   async list(workspaceId: string, filter: ListTasksFilter): Promise<TaskRecord[]> {
-    return this.prisma.task.findMany({
+    const rows = await this.prisma.task.findMany({
       where: {
         workspaceId,
         ...(filter.status === undefined ? {} : { status: filter.status }),
@@ -84,27 +103,34 @@ export class TaskRepository {
       orderBy: [{ [filter.sort]: "asc" }, { id: "asc" }],
       select: TASK_SELECT,
     });
+    return withWorkedMinutes(this.prisma, workspaceId, rows);
   }
 
   // Open tasks for the Today ranking. The engine also excludes DONE tasks,
   // but not loading them keeps the query proportional to actionable work.
   async listOpen(workspaceId: string): Promise<TaskRecord[]> {
-    return this.prisma.task.findMany({
+    const rows = await this.prisma.task.findMany({
       where: { workspaceId, status: { not: "DONE" } },
       orderBy: [{ dueAt: "asc" }, { id: "asc" }],
       select: TASK_SELECT,
     });
+    return withWorkedMinutes(this.prisma, workspaceId, rows);
   }
 
   async findById(workspaceId: string, id: string): Promise<TaskRecord | null> {
-    return this.prisma.task.findFirst({
+    const row = await this.prisma.task.findFirst({
       where: { id, workspaceId },
       select: TASK_SELECT,
     });
+    if (row === null) {
+      return null;
+    }
+    const [record] = await withWorkedMinutes(this.prisma, workspaceId, [row]);
+    return record ?? null;
   }
 
   async create(workspaceId: string, input: CreateTaskRecordInput): Promise<TaskRecord> {
-    return this.prisma.task.create({
+    const created = await this.prisma.task.create({
       // `workspaceId` comes only from the parameter. Any extra runtime
       // property in `input` is ignored because the data object is explicit.
       data: {
@@ -121,6 +147,7 @@ export class TaskRepository {
       },
       select: TASK_SELECT,
     });
+    return { ...created, workedMinutes: 0 };
   }
 
   async count(workspaceId: string): Promise<number> {
@@ -141,7 +168,7 @@ export class TaskRepository {
       if (count >= limit) {
         return null;
       }
-      return tx.task.create({
+      const created = await tx.task.create({
         data: {
           workspaceId,
           courseId: input.courseId,
@@ -156,6 +183,7 @@ export class TaskRepository {
         },
         select: TASK_SELECT,
       });
+      return { ...created, workedMinutes: 0 };
     });
   }
 

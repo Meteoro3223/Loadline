@@ -21,6 +21,7 @@ export function toTaskDto(task: TaskRecord): TaskDto {
     dueAt: task.dueAt.toISOString(),
     estimatedMinutes: task.estimatedMinutes,
     remainingMinutes: task.remainingMinutes,
+    workedMinutes: task.workedMinutes,
     status: task.status,
     completedAt: task.completedAt === null ? null : task.completedAt.toISOString(),
     createdAt: task.createdAt.toISOString(),

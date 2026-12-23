@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { createTaskSchema, listTasksQuerySchema, updateTaskSchema } from "./tasks.js";
+import {
+  createTaskSchema,
+  listTasksQuerySchema,
+  taskDtoSchema,
+  updateTaskSchema,
+} from "./tasks.js";
 
 const DUE_AT = "2030-01-10T18:00:00.000Z";
 const COURSE_ID = "00000000-0000-4000-8000-000000000001";
@@ -117,5 +122,31 @@ describe("listTasksQuerySchema", () => {
     ["an unknown key", { workspaceId: COURSE_ID }],
   ])("rejects %s", (_label, input) => {
     expect(listTasksQuerySchema.safeParse(input).success).toBe(false);
+  });
+});
+
+describe("taskDtoSchema workedMinutes (P4-T5)", () => {
+  const dto = {
+    id: COURSE_ID,
+    courseId: null,
+    title: "Práctica",
+    description: null,
+    type: "PROJECT",
+    importance: "HIGH",
+    dueAt: DUE_AT,
+    estimatedMinutes: 240,
+    remainingMinutes: 190,
+    status: "TODO",
+    completedAt: null,
+    createdAt: DUE_AT,
+  };
+
+  it("defaults workedMinutes to 0 for payloads from before P4-T5", () => {
+    expect(taskDtoSchema.parse(dto).workedMinutes).toBe(0);
+  });
+
+  it("accepts logged worked minutes and rejects negative ones", () => {
+    expect(taskDtoSchema.parse({ ...dto, workedMinutes: 50 }).workedMinutes).toBe(50);
+    expect(taskDtoSchema.safeParse({ ...dto, workedMinutes: -1 }).success).toBe(false);
   });
 });
