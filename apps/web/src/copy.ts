@@ -137,6 +137,8 @@ export const COPY = {
   taskArchivedCourse: "Asignatura archivada",
   taskDueLabel: "Entrega",
   taskRemainingLabel: "Te quedan",
+  workedVsEstimated: (worked: string, estimated: string): string =>
+    `Trabajado ${worked} de ${estimated} estimados`,
   taskComplete: "Completar",
   taskReopen: "Reabrir",
   taskEdit: "Editar",

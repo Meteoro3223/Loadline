@@ -12,6 +12,7 @@ import {
   secondaryButtonClass,
 } from "../components/ui.js";
 import { COPY } from "../copy.js";
+import { workedVsEstimatedLabel } from "../lib/estimated-vs-real.js";
 
 // Courses screen (P2-T8): list active courses, optionally archived ones,
 // with create/edit/archive/delete.
@@ -133,6 +134,11 @@ export function CoursesPage(): React.JSX.Element {
                     </span>
                   )}
                 </div>
+                {workedVsEstimatedLabel(course.workedMinutes, course.estimatedMinutes) !== null ? (
+                  <p className="mt-2 text-sm text-muted">
+                    {workedVsEstimatedLabel(course.workedMinutes, course.estimatedMinutes)}
+                  </p>
+                ) : null}
                 <div className="mt-3 flex flex-wrap gap-2">
                   <button
                     type="button"

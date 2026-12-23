@@ -70,6 +70,7 @@ describe("taskToFormState", () => {
       dueAt: "2030-07-07T07:30:00.000Z",
       estimatedMinutes: 150,
       remainingMinutes: 45,
+      workedMinutes: 105,
       status: "TODO",
       completedAt: null,
       createdAt: "2030-01-01T00:00:00.000Z",

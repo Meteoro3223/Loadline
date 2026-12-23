@@ -7,6 +7,8 @@ const COURSE = {
   code: "TAV",
   color: "#0e9594",
   archivedAt: "2030-01-01T00:00:00.000Z",
+  estimatedMinutes: 500,
+  workedMinutes: 480,
 };
 
 const TASK = {
@@ -19,6 +21,7 @@ const TASK = {
   dueAt: "2030-01-09T17:00:00.000Z",
   estimatedMinutes: 500,
   remainingMinutes: 0,
+  workedMinutes: 480,
   status: "DONE",
   completedAt: "2030-01-08T10:00:00.000Z",
   createdAt: "2030-01-07T08:00:00.000Z",

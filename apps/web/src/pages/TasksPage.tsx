@@ -24,6 +24,7 @@ import {
 } from "../components/ui.js";
 import { COPY, TASK_IMPORTANCE_LABELS, TASK_STATUS_LABELS, TASK_TYPE_LABELS } from "../copy.js";
 import { formatDueDate, formatDuration } from "../lib/format.js";
+import { workedVsEstimatedLabel } from "../lib/estimated-vs-real.js";
 
 // Tasks screen (P2-T8): list ordered by due date (server-side), filter by
 // status and course, create/edit/complete/reopen/delete.
@@ -210,6 +211,11 @@ export function TasksPage(): React.JSX.Element {
                     <span>
                       {COPY.taskRemainingLabel}: {formatDuration(task.remainingMinutes)}
                     </span>
+                    {workedVsEstimatedLabel(task.workedMinutes, task.estimatedMinutes) !== null ? (
+                      <span>
+                        {workedVsEstimatedLabel(task.workedMinutes, task.estimatedMinutes)}
+                      </span>
+                    ) : null}
                   </p>
                   {task.description !== null && task.description !== "" && (
                     <p className="mt-2 text-sm text-muted">{task.description}</p>

@@ -1,4 +1,5 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
+import { timeTotalsByCourseId } from "./worked-time.js";
 
 export interface CourseRecord {
   id: string;
@@ -7,6 +8,10 @@ export interface CourseRecord {
   code: string | null;
   color: string;
   archivedAt: Date | null;
+  // Estimated vs. real totals across the course's tasks (P4-T5), computed by
+  // the repository aggregate; worked time counts closed segments only.
+  estimatedMinutes: number;
+  workedMinutes: number;
 }
 
 // Input types deliberately have no `workspaceId`: it always comes from the
@@ -33,6 +38,25 @@ const COURSE_SELECT = {
   archivedAt: true,
 } as const;
 
+type CourseRow = Omit<CourseRecord, "estimatedMinutes" | "workedMinutes">;
+
+async function withTimeTotals(
+  prisma: PrismaClient,
+  workspaceId: string,
+  rows: CourseRow[],
+): Promise<CourseRecord[]> {
+  const totals = await timeTotalsByCourseId(
+    prisma,
+    workspaceId,
+    rows.map((row) => row.id),
+  );
+  return rows.map((row) => ({
+    ...row,
+    estimatedMinutes: totals.get(row.id)?.estimatedMinutes ?? 0,
+    workedMinutes: totals.get(row.id)?.workedMinutes ?? 0,
+  }));
+}
+
 // Pattern for every workspace-owned repository:
 // - `workspaceId` is the mandatory first parameter;
 // - every query includes it in `where`, including update and delete;
@@ -45,7 +69,7 @@ export class CourseRepository {
     workspaceId: string,
     archived?: "active" | "archived" | "all",
   ): Promise<CourseRecord[]> {
-    return this.prisma.course.findMany({
+    const rows = await this.prisma.course.findMany({
       where: {
         workspaceId,
         ...(archived === "active" ? { archivedAt: null } : {}),
@@ -54,17 +78,23 @@ export class CourseRepository {
       orderBy: [{ name: "asc" }, { id: "asc" }],
       select: COURSE_SELECT,
     });
+    return withTimeTotals(this.prisma, workspaceId, rows);
   }
 
   async findById(workspaceId: string, id: string): Promise<CourseRecord | null> {
-    return this.prisma.course.findFirst({
+    const row = await this.prisma.course.findFirst({
       where: { id, workspaceId },
       select: COURSE_SELECT,
     });
+    if (row === null) {
+      return null;
+    }
+    const [record] = await withTimeTotals(this.prisma, workspaceId, [row]);
+    return record ?? null;
   }
 
   async create(workspaceId: string, input: CreateCourseInput): Promise<CourseRecord> {
-    return this.prisma.course.create({
+    const created = await this.prisma.course.create({
       // `workspaceId` comes only from the parameter. Any extra runtime
       // property in `input` is ignored because the data object is explicit.
       data: {
@@ -75,6 +105,7 @@ export class CourseRepository {
       },
       select: COURSE_SELECT,
     });
+    return { ...created, estimatedMinutes: 0, workedMinutes: 0 };
   }
 
   async count(workspaceId: string): Promise<number> {
@@ -97,7 +128,7 @@ export class CourseRepository {
       if (count >= limit) {
         return null;
       }
-      return tx.course.create({
+      const created = await tx.course.create({
         data: {
           workspaceId,
           name: input.name,
@@ -106,6 +137,7 @@ export class CourseRepository {
         },
         select: COURSE_SELECT,
       });
+      return { ...created, estimatedMinutes: 0, workedMinutes: 0 };
     });
   }
 
