@@ -199,6 +199,10 @@ describe("timestamp columns", () => {
 
     expect(columns.map(({ table_name, column_name }) => `${table_name}.${column_name}`)).toEqual([
       "Course.archivedAt",
+      "StudySegment.endedAt",
+      "StudySegment.startedAt",
+      "StudySession.endedAt",
+      "StudySession.startedAt",
       "Task.completedAt",
       "Task.createdAt",
       "Task.dueAt",
