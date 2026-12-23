@@ -3,6 +3,7 @@ import { useState } from "react";
 import { BrowserRouter, Route, Routes } from "react-router";
 import { AppLayout } from "./components/AppLayout.js";
 import { ConfirmProvider } from "./components/ConfirmDialog.js";
+import { SessionTimerProvider } from "./components/SessionTimer.js";
 import { AvailabilityPage } from "./pages/AvailabilityPage.js";
 import { CoursesPage } from "./pages/CoursesPage.js";
 import { NotFoundPage } from "./pages/NotFoundPage.js";
@@ -27,17 +28,19 @@ export function App(): React.JSX.Element {
   return (
     <QueryClientProvider client={queryClient}>
       <ConfirmProvider>
-        <BrowserRouter>
-          <Routes>
-            <Route element={<AppLayout />}>
-              <Route index element={<TodayPage />} />
-              <Route path="tareas" element={<TasksPage />} />
-              <Route path="asignaturas" element={<CoursesPage />} />
-              <Route path="disponibilidad" element={<AvailabilityPage />} />
-              <Route path="*" element={<NotFoundPage />} />
-            </Route>
-          </Routes>
-        </BrowserRouter>
+        <SessionTimerProvider>
+          <BrowserRouter>
+            <Routes>
+              <Route element={<AppLayout />}>
+                <Route index element={<TodayPage />} />
+                <Route path="tareas" element={<TasksPage />} />
+                <Route path="asignaturas" element={<CoursesPage />} />
+                <Route path="disponibilidad" element={<AvailabilityPage />} />
+                <Route path="*" element={<NotFoundPage />} />
+              </Route>
+            </Routes>
+          </BrowserRouter>
+        </SessionTimerProvider>
       </ConfirmProvider>
     </QueryClientProvider>
   );

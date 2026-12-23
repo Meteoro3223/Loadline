@@ -11,6 +11,7 @@ import {
   useWorkspace,
 } from "../api/hooks.js";
 import { useConfirm } from "../components/ConfirmDialog.js";
+import { SessionTaskActions } from "../components/SessionTimer.js";
 import { TaskForm } from "../components/TaskForm.js";
 import {
   dangerButtonClass,
@@ -214,6 +215,7 @@ export function TasksPage(): React.JSX.Element {
                     <p className="mt-2 text-sm text-muted">{task.description}</p>
                   )}
                   <div className="mt-3 flex flex-wrap gap-2">
+                    {!done && <SessionTaskActions task={task} />}
                     {done ? (
                       <button
                         type="button"
