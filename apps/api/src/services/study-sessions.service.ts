@@ -111,8 +111,11 @@ export class StudySessionsService {
   async resume(workspaceId: string, sessionId: string): Promise<SessionDto> {
     const now = this.clock();
     const session = await this.getSession(workspaceId, sessionId);
-    await this.applyOrphanPolicy(workspaceId, session, now);
-    if (session.status !== "PAUSED") {
+    // An orphaned session is capped and left PAUSED by the policy; resuming
+    // it in the same call is the interrupted-session recovery path, so the
+    // capped result counts as paused here instead of conflicting.
+    const capped = await this.applyOrphanPolicy(workspaceId, session, now);
+    if (capped === null && session.status !== "PAUSED") {
       throw new ConflictError("SESSION_NOT_PAUSED", "Only a paused session can be resumed.");
     }
     const resumed = await this.sessions.resume(workspaceId, sessionId, now);

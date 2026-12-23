@@ -198,4 +198,205 @@ describe("study sessions API", () => {
       .set("Cookie", cookieA)
       .expect(404);
   });
+
+  it("repeated pause/resume cycles sum segments; stop honours corrected remaining", async () => {
+    const now = { value: minutes(0) };
+    const app = createTestApp(now);
+    const cookie = await createSessionCookie(app);
+    const taskId = await createTask(app, cookie);
+    const started = await request(app)
+      .post(`/api/v1/tasks/${taskId}/sessions/start`)
+      .set("Cookie", cookie)
+      .expect(201);
+    const sessionId = started.body.session.id as string;
+
+    now.value = minutes(10);
+    await request(app)
+      .post(`/api/v1/sessions/${sessionId}/pause`)
+      .set("Cookie", cookie)
+      .expect(200);
+    now.value = minutes(25);
+    await request(app)
+      .post(`/api/v1/sessions/${sessionId}/resume`)
+      .set("Cookie", cookie)
+      .expect(200);
+    now.value = minutes(40);
+    const pausedAgain = await request(app)
+      .post(`/api/v1/sessions/${sessionId}/pause`)
+      .set("Cookie", cookie)
+      .expect(200);
+    expect(pausedAgain.body.session.workedMinutes).toBe(25);
+    now.value = minutes(90);
+    await request(app)
+      .post(`/api/v1/sessions/${sessionId}/resume`)
+      .set("Cookie", cookie)
+      .expect(200);
+
+    now.value = minutes(100);
+    const stopped = await request(app)
+      .post(`/api/v1/sessions/${sessionId}/stop`)
+      .set("Cookie", cookie)
+      .send({ remainingMinutes: 200 })
+      .expect(200);
+    expect(stopped.body.session.segments).toHaveLength(3);
+    expect(stopped.body.session.workedMinutes).toBe(35);
+    expect(stopped.body.task.remainingMinutes).toBe(200);
+  });
+
+  it("orphan: stop and resume as first touch cap at 12 h, never inflate", async () => {
+    const now = { value: minutes(0) };
+    const app = createTestApp(now);
+    const cookie = await createSessionCookie(app);
+    const taskId = await createTask(app, cookie);
+    const started = await request(app)
+      .post(`/api/v1/tasks/${taskId}/sessions/start`)
+      .set("Cookie", cookie)
+      .expect(201);
+    const sessionId = started.body.session.id as string;
+
+    // Interrupted for 30 h; stopping directly counts only the capped 12 h.
+    now.value = minutes(60 * 30);
+    const stopped = await request(app)
+      .post(`/api/v1/sessions/${sessionId}/stop`)
+      .set("Cookie", cookie)
+      .send({})
+      .expect(200);
+    expect(stopped.body.session.workedMinutes).toBe(720);
+    expect(stopped.body.session.segments[0].endedAt).toBe(minutes(720).toISOString());
+    expect(stopped.body.session.endedAt).toBe(minutes(60 * 30).toISOString());
+    expect(stopped.body.task.remainingMinutes).toBe(0);
+
+    // A second interrupted session resumed as the first touch: capped, then
+    // a fresh segment runs from the resume instant.
+    now.value = minutes(60 * 31);
+    const restarted = await request(app)
+      .post(`/api/v1/tasks/${taskId}/sessions/start`)
+      .set("Cookie", cookie)
+      .expect(201);
+    const secondId = restarted.body.session.id as string;
+    now.value = minutes(60 * 51);
+    const resumed = await request(app)
+      .post(`/api/v1/sessions/${secondId}/resume`)
+      .set("Cookie", cookie)
+      .expect(200);
+    expect(resumed.body.session.status).toBe("ACTIVE");
+    expect(resumed.body.session.workedMinutes).toBe(720);
+    expect(resumed.body.session.segments).toHaveLength(2);
+    expect(resumed.body.session.segments[0].endedAt).toBe(minutes(60 * 31 + 720).toISOString());
+
+    now.value = minutes(60 * 51 + 30);
+    const stoppedSecond = await request(app)
+      .post(`/api/v1/sessions/${secondId}/stop`)
+      .set("Cookie", cookie)
+      .send({})
+      .expect(200);
+    expect(stoppedSecond.body.session.workedMinutes).toBe(750);
+  });
+
+  it("concurrent stops: one wins, remaining is deducted once", async () => {
+    const now = { value: minutes(0) };
+    const app = createTestApp(now);
+    const cookie = await createSessionCookie(app);
+    const taskId = await createTask(app, cookie);
+    const started = await request(app)
+      .post(`/api/v1/tasks/${taskId}/sessions/start`)
+      .set("Cookie", cookie)
+      .expect(201);
+    const sessionId = started.body.session.id as string;
+
+    now.value = minutes(50);
+    const [a, b] = await Promise.all([
+      request(app).post(`/api/v1/sessions/${sessionId}/stop`).set("Cookie", cookie).send({}),
+      request(app).post(`/api/v1/sessions/${sessionId}/stop`).set("Cookie", cookie).send({}),
+    ]);
+    expect([a.status, b.status].sort()).toEqual([200, 409]);
+    const conflict = a.status === 409 ? a : b;
+    expect(conflict.body.error.code).toBe("SESSION_ALREADY_COMPLETED");
+    const winner = a.status === 200 ? a : b;
+    expect(winner.body.task.remainingMinutes).toBe(190);
+
+    const list = await request(app)
+      .get(`/api/v1/tasks/${taskId}/sessions`)
+      .set("Cookie", cookie)
+      .expect(200);
+    expect(list.body.sessions).toHaveLength(1);
+    expect(list.body.sessions[0].workedMinutes).toBe(50);
+  });
+
+  it("concurrent start and manual entry do not conflict", async () => {
+    const now = { value: minutes(100) };
+    const app = createTestApp(now);
+    const cookie = await createSessionCookie(app);
+    const taskId = await createTask(app, cookie);
+
+    const [started, manual] = await Promise.all([
+      request(app).post(`/api/v1/tasks/${taskId}/sessions/start`).set("Cookie", cookie),
+      request(app)
+        .post(`/api/v1/tasks/${taskId}/sessions/manual`)
+        .set("Cookie", cookie)
+        .send({ minutes: 45 }),
+    ]);
+    expect(started.status).toBe(201);
+    expect(manual.status).toBe(201);
+    expect(manual.body.session.status).toBe("COMPLETED");
+    expect(manual.body.task.remainingMinutes).toBe(195);
+
+    const active = await request(app)
+      .get("/api/v1/sessions/active")
+      .set("Cookie", cookie)
+      .expect(200);
+    expect(active.body.session.id).toBe(started.body.session.id);
+  });
+
+  it("another workspace's open session neither blocks nor is touched", async () => {
+    const now = { value: minutes(0) };
+    const app = createTestApp(now);
+    const cookieA = await createSessionCookie(app);
+    const cookieB = await createSessionCookie(app);
+    const taskA = await createTask(app, cookieA);
+    const taskB = await createTask(app, cookieB);
+    const startedA = await request(app)
+      .post(`/api/v1/tasks/${taskA}/sessions/start`)
+      .set("Cookie", cookieA)
+      .expect(201);
+    const sessionA = startedA.body.session.id as string;
+
+    // Foreign ids are 404 on every operation, including resume and manual.
+    await request(app)
+      .post(`/api/v1/sessions/${sessionA}/resume`)
+      .set("Cookie", cookieB)
+      .expect(404);
+    await request(app)
+      .post(`/api/v1/tasks/${taskA}/sessions/manual`)
+      .set("Cookie", cookieB)
+      .send({ minutes: 10 })
+      .expect(404);
+
+    // B can still run its own session concurrently with A's.
+    const startedB = await request(app)
+      .post(`/api/v1/tasks/${taskB}/sessions/start`)
+      .set("Cookie", cookieB)
+      .expect(201);
+    const activeB = await request(app)
+      .get("/api/v1/sessions/active")
+      .set("Cookie", cookieB)
+      .expect(200);
+    expect(activeB.body.session.id).toBe(startedB.body.session.id);
+    expect(activeB.body.session.taskId).toBe(taskB);
+
+    // A's session is untouched by B's attempts and still running.
+    now.value = minutes(15);
+    const activeA = await request(app)
+      .get("/api/v1/sessions/active")
+      .set("Cookie", cookieA)
+      .expect(200);
+    expect(activeA.body.session.id).toBe(sessionA);
+    expect(activeA.body.session.status).toBe("ACTIVE");
+    expect(activeA.body.session.workedMinutes).toBe(15);
+    const listB = await request(app)
+      .get(`/api/v1/tasks/${taskB}/sessions`)
+      .set("Cookie", cookieB)
+      .expect(200);
+    expect(listB.body.sessions).toHaveLength(1);
+  });
 });

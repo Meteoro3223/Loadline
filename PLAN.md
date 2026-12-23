@@ -337,7 +337,7 @@ Recorte aprobado por Bryan (2026-12-23, D17): sesiones = tramos de trabajo limpi
 - [x] **P4-T3** Al finalizar una sesión se propone nuevo `remainingMinutes` (`max(0, restante − trabajado)`); sin cuerpo se aplica la propuesta y con `remainingMinutes` la persona lo confirma o corrige. Llegar a cero no completa la tarea.
 - [x] **P4-T4** Web: temporizador cuya sesión activa **vive en la base de datos**, no solo en el cliente; sobrevive a recargas. Tres modos de presentación (libre, bloque con objetivo y pomodoro con descansos que pausan la sesión en el servidor; los descansos no cuentan como trabajados), propuesta de restante al parar confirmable con un toque y registro manual.
 - [ ] **P4-T5** Estimado vs. real por tarea y por asignatura.
-- [ ] **P4-T6** Tests: sesiones interrumpidas, inicios concurrentes y aislamiento de workspace.
+- [x] **P4-T6** Tests: sesiones interrumpidas (tope de 12 h al leer, parar y reanudar como primer toque; límite exacto), inicios concurrentes (start/start, start/manual, stop/stop y entre workspaces) y aislamiento de workspace en cada operación.
 
 **Criterio:** el tiempo registrado persiste tras cerrar el navegador y actualiza lo que queda por hacer.
 
