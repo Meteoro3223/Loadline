@@ -5,6 +5,7 @@ export * from "./availability.js";
 export * from "./courses.js";
 export * from "./export.js";
 export * from "./demo.js";
+export * from "./sessions.js";
 export * from "./tasks.js";
 export * from "./today.js";
 

@@ -20,6 +20,7 @@ import { CACHE_CONTROL_HEADER, NO_STORE_CACHE_CONTROL } from "./middleware/no-st
 import { AvailabilityRepository } from "./repositories/availability.repository.js";
 import { CourseRepository } from "./repositories/course.repository.js";
 import { DemoRepository } from "./repositories/demo.repository.js";
+import { StudySessionRepository } from "./repositories/study-session.repository.js";
 import { TaskRepository } from "./repositories/task.repository.js";
 import { WorkspaceRepository } from "./repositories/workspace.repository.js";
 import { createAvailabilityRouter } from "./routes/availability.js";
@@ -37,6 +38,8 @@ import { TasksService } from "./services/tasks.service.js";
 import { TodayService } from "./services/today.service.js";
 import { WorkspaceExportService } from "./services/workspace-export.service.js";
 import { WorkspaceSessionService } from "./services/workspace-session.service.js";
+import { createStudySessionsRouter, createTaskSessionsRouter } from "./routes/study-sessions.js";
+import { StudySessionsService } from "./services/study-sessions.service.js";
 import { createStaticWebRouter } from "./static-web.js";
 
 export interface CreateAppOptions {
@@ -65,6 +68,9 @@ export interface CreateAppOptions {
   // Structured logger (P3-T8). Defaults to silent so tests stay quiet;
   // `server.ts` injects the real JSON logger.
   logger?: Logger;
+  // Orphan-session cap in minutes (P4-T2). Defaults to 12 hours; tests
+  // inject a small value to exercise capping without waiting.
+  sessionMaxSegmentMinutes?: number;
   // Test seam for a probe route. Production resources are added here too.
   protectedRouters?: readonly ProtectedRoute[];
 }
@@ -130,6 +136,12 @@ export function createApp(options: CreateAppOptions = {}): Express {
     clock,
     limits.maxTasksPerWorkspace,
   );
+  const studySessions = new StudySessionsService(
+    new StudySessionRepository(prisma),
+    taskRepository,
+    clock,
+    options.sessionMaxSegmentMinutes,
+  );
   const availability = new AvailabilityService(new AvailabilityRepository(prisma));
   const today = new TodayService(workspaceRepository, taskRepository, availability, clock);
   const workspaceExport = new WorkspaceExportService(
@@ -153,6 +165,8 @@ export function createApp(options: CreateAppOptions = {}): Express {
         { path: "/today", router: createTodayRouter(today) },
         { path: "/workspace/export", router: createWorkspaceExportRouter(workspaceExport) },
         { path: "/demo", router: createDemoRouter(demo) },
+        { path: "/sessions", router: createStudySessionsRouter(studySessions) },
+        { path: "/tasks", router: createTaskSessionsRouter(studySessions) },
         ...(options.protectedRouters ?? []),
       ],
     }),
