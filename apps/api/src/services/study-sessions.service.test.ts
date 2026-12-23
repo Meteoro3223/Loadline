@@ -261,6 +261,78 @@ describe("StudySessionsService", () => {
     });
   });
 
+  it("sums repeated pause/resume cycles and honours a corrected remaining", async () => {
+    const now = { value: minutes(0) };
+    const { service } = makeService(now);
+    const started = await service.start(WS, TASK_ID);
+
+    now.value = minutes(10);
+    await service.pause(WS, started.id);
+    now.value = minutes(25);
+    await service.resume(WS, started.id);
+    now.value = minutes(40);
+    const pausedAgain = await service.pause(WS, started.id);
+    expect(pausedAgain.workedMinutes).toBe(25);
+    now.value = minutes(90);
+    await service.resume(WS, started.id);
+
+    now.value = minutes(100);
+    const { session, task } = await service.stop(WS, started.id, { remainingMinutes: 200 });
+    expect(session.segments).toHaveLength(3);
+    expect(session.workedMinutes).toBe(35);
+    // Corrected by the user: not the 205 the proposal would have applied.
+    expect(task.remainingMinutes).toBe(200);
+  });
+
+  it("resumes an orphaned session directly, counting only the capped segment", async () => {
+    const now = { value: minutes(0) };
+    const { service } = makeService(now);
+    const started = await service.start(WS, TASK_ID);
+
+    // Browser closed for 20 h; the first touch is the resume itself.
+    now.value = minutes(60 * 20);
+    const resumed = await service.resume(WS, started.id);
+    expect(resumed.status).toBe("ACTIVE");
+    expect(resumed.workedMinutes).toBe(720);
+    expect(resumed.segments).toHaveLength(2);
+    expect(resumed.segments[0]?.endedAt).toBe(minutes(720).toISOString());
+    expect(resumed.segments[1]?.startedAt).toBe(minutes(60 * 20).toISOString());
+
+    now.value = minutes(60 * 20 + 30);
+    const { session } = await service.stop(WS, started.id, {});
+    expect(session.workedMinutes).toBe(750);
+  });
+
+  it("stops an orphaned session directly without inflating worked time", async () => {
+    const now = { value: minutes(0) };
+    const { service } = makeService(now);
+    const started = await service.start(WS, TASK_ID);
+
+    now.value = minutes(60 * 30);
+    const { session, task } = await service.stop(WS, started.id, {});
+    expect(session.status).toBe("COMPLETED");
+    expect(session.workedMinutes).toBe(720);
+    expect(session.segments[0]?.endedAt).toBe(minutes(720).toISOString());
+    expect(session.endedAt).toBe(minutes(60 * 30).toISOString());
+    expect(task.remainingMinutes).toBe(0);
+  });
+
+  it("does not cap a segment at exactly the limit, only past it", async () => {
+    const now = { value: minutes(0) };
+    const { service } = makeService(now);
+    await service.start(WS, TASK_ID);
+
+    now.value = minutes(720);
+    const atLimit = await service.active(WS);
+    expect(atLimit?.status).toBe("ACTIVE");
+    expect(atLimit?.workedMinutes).toBe(720);
+
+    now.value = minutes(721);
+    const pastLimit = await service.active(WS);
+    expect(pastLimit?.status).toBe("PAUSED");
+    expect(pastLimit?.workedMinutes).toBe(720);
+  });
+
   it("hides other workspaces' tasks and sessions behind 404", async () => {
     const now = { value: minutes(0) };
     const { service } = makeService(now);
@@ -268,6 +340,15 @@ describe("StudySessionsService", () => {
     await expect(service.pause("other-workspace", started.id)).rejects.toBeInstanceOf(
       NotFoundError,
     );
+    await expect(service.resume("other-workspace", started.id)).rejects.toBeInstanceOf(
+      NotFoundError,
+    );
+    await expect(service.stop("other-workspace", started.id, {})).rejects.toBeInstanceOf(
+      NotFoundError,
+    );
+    await expect(
+      service.manual("other-workspace", TASK_ID, { minutes: 10 }),
+    ).rejects.toBeInstanceOf(NotFoundError);
     await expect(service.start("other-workspace", TASK_ID)).rejects.toBeInstanceOf(NotFoundError);
     await expect(service.listByTask("other-workspace", TASK_ID)).rejects.toBeInstanceOf(
       NotFoundError,
